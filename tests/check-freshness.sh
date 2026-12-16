@@ -92,3 +92,47 @@ expect save-only
 git commit --allow-empty -qm save -m 'Safe-Code: 5.1.4'
 expect review
 brief_has 'over 200 commits'
+
+# A legitimate trailer can accompany a code commit. A later revert must
+# not hide that transition, while a notes-only save stays quiet.
+git checkout -q --detach "$stamp"
+echo note > .safe-code/note
+git add .safe-code/note
+git commit -qm notes -m 'Safe-Code: 5.1.5'
+expect save-only
+echo code > app
+git add app
+git commit -qm code -m 'Safe-Code: 5.1.5'
+expect 'review project changes'
+brief_has 'review project changes'
+git rm -q app
+git commit -qm revert -m 'Safe-Code: 5.1.5'
+expect 'review project changes'
+
+rm old
+git reset -q HEAD -- .safe-code/security/demo.md
+helper="$(dirname "$check")/tracker-status.sh"
+workspace() { bash "$helper" . --workspace; }
+test -z "$(workspace)"
+git checkout -qb first
+echo 'last_synced_branch: first' >> "$tracker"
+test -z "$(workspace)"
+git checkout -qb second
+brief_has 'Branch differs'
+git checkout -q --detach HEAD
+brief_has 'Branch detached'
+git checkout -q first
+echo 'last_synced_branch: first' >> "$tracker"
+brief_has 'Branch marker invalid'
+echo "last_synced_commit: $stamp" > "$tracker"
+echo ignored >> .git/info/exclude
+touch ignored
+echo one > staged
+git add staged
+echo two >> staged
+touch $'private-name\nmore'
+test "$(workspace)" = 'Working tree: 1 staged, 1 unstaged, 1 untracked'
+brief_has '1 staged, 1 unstaged, 1 untracked'
+output=$(bash "$check" .)
+[[ "$output" == *'1 staged, 1 unstaged, 1 untracked'* ]]
+echo 'ok workspace counts and ignored paths'

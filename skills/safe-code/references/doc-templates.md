@@ -276,6 +276,7 @@ Update with safe summaries on `/safe-code --save`.
 
 <!-- Context freshness + coverage stamps — updated on /safe-code --save. -->
 last_synced_commit: none
+last_synced_branch: -
 context_synced_at: -
 context_selftest: -
 

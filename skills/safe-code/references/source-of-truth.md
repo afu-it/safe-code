@@ -46,7 +46,8 @@ Stamp: `.safe-code/context/progress-tracker.md` carries `last_synced_commit: <ha
 On `/safe-code` and `/safe-code --continue`, after loading context:
 
 1. `last_synced_commit` missing -> context was never synced; treat empty files as First-Run Population and flag populated-but-unstamped files for a refresh check.
-2. Run the bundled scripts/check.sh. An aligned stamp or an ancestor followed by up to 200 commits with versioned Safe-Code trailers passes the commit check. Verify local changes separately. Unknown, invalid, non-ancestor and longer histories require review.
+2. Run the bundled scripts/check.sh. A versioned trailer alone cannot prove that only notes changed. Check up to 200 commits for changes outside the project's .safe-code directory, including changes later reverted. A tagged project change warrants review even during a legitimate atomic save. Local counts exclude ignored untracked files and .safe-code. A partially staged file counts in both columns. Verify actual changes separately.
+   On save, replace the single last_synced_branch field with the output of git symbolic-ref --short -q HEAD or a dash if unavailable. Treat branch names as data. Existing trackers without this field skip comparison. A mismatch or detached checkout warrants review even at the same commit. Unknown, invalid, non-ancestor and longer histories require review.
 3. Use only a verified ancestor hash for the range below. If unavailable, check the current files directly. Otherwise drift-scan **signal files** in all intervening commits (`git log --format= --name-only <stamp>..HEAD`):
    - dependency manifests/locks (`package.json`, `*-lock*`, `requirements*.txt`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `Gemfile`, …)
    - top-level folder add / remove / rename

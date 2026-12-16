@@ -139,6 +139,7 @@ echo
 
 case "$(bash "$SCRIPT_DIR/tracker-status.sh" . 2>/dev/null)" in
 	aligned) pass "tracker: aligned at HEAD" ;;
+    project-change) warn "tracker: review project changes in tagged saves" ;;
 	save-only) info "tracker: save-only commits since last sync (verify working files)" ;;
 	unstamped) info "tracker: unstamped" ;;
 	unsafe) warn "tracker: unsafe path" ;;
@@ -148,6 +149,11 @@ case "$(bash "$SCRIPT_DIR/tracker-status.sh" . 2>/dev/null)" in
 	review\ *) warn "tracker: review changes since last save" ;;
 	*) warn "tracker: unknown (cannot verify commit locally)" ;;
 esac
+
+if is_git; then
+    workspace=$(bash "$SCRIPT_DIR/tracker-status.sh" . --workspace 2>/dev/null) || workspace="Working tree unknown."
+    if [ -n "$workspace" ]; then warn "$workspace"; fi
+fi
 
 # ---- 3. .safe-code/ session state ---------------------------------------------
 echo ".safe-code/ session state"

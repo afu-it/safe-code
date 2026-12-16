@@ -334,6 +334,7 @@ if [ "$IS_GIT" -eq 1 ]; then
 	status=$(bash "$(dirname "$0")/tracker-status.sh" "$ROOT" 2>/dev/null) || status=unknown
 	case "$status" in
 	aligned|save-only) ;;
+    project-change) FRESH="Brain freshness: review project changes in tagged saves." ;;
 	unstamped)
 		git -C "$ROOT" rev-parse -q --verify HEAD >/dev/null 2>&1 &&
 			FRESH="Brain freshness: never synced (no last_synced_commit) - run /safe-code to populate and stamp it."
@@ -345,6 +346,11 @@ if [ "$IS_GIT" -eq 1 ]; then
 	review\ *) FRESH="Brain freshness: STALE - ${status#review } commit(s) without a recognized save trailer. Re-check the repo." ;;
 	*) FRESH="Brain freshness: sync stamp is not in this history or could not be verified - possibly stale." ;;
 	esac
+    workspace=$(bash "$(dirname "$0")/tracker-status.sh" "$ROOT" --workspace 2>/dev/null) || workspace="Working tree unknown."
+    if [ -n "$workspace" ]; then
+        FRESH="${FRESH:+$FRESH
+}$workspace"
+    fi
 fi
 
 BRIEF_TEXT="safe-code brief (auto, session start) - a pointer, not the source of truth"

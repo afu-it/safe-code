@@ -2,6 +2,8 @@
 
 Release history for the `safe-code` skill. The README's "What's New" shows only the latest releases; this file keeps them all.
 
+**v5.1.5** — The session brief and project check flag project changes even in tagged saves, count staged, unstaged and untracked changes, and compare the saved branch when available. Existing trackers need no migration.
+
 **v5.1.4** — The session brief and `check.sh` now use the same Git history check. Both recognize older two-part save versions and flag divergent history, repeated stamps and ranges over 200 commits for review. A commit subject alone cannot mark a save.
 
 **v5.1.3** — The tracker check now verifies Git ancestry and recognizes up to 200 consecutive saves with versioned Safe-Code trailers. Uncertain history prompts review. Working files still need a separate check.

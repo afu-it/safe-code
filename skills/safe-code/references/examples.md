@@ -159,7 +159,7 @@ What `--save` does, in order:
 0. Legacy setup config found -> run Legacy Layout Migration first
 1. Review SESSION.md drafts (## Drafts)
 2. Apply approved updates to .safe-code/context/*.md and AGENTS.md
-3. progress-tracker.md: safe summary; last_synced_commit = HEAD,
+3. progress-tracker.md: safe summary; last_synced_commit = HEAD, last_synced_branch = current branch (use - if detached or unavailable),
    context_synced_at = today
 4. Update ALL SIX session files in .safe-code/ (Six-File Save Rule) —
    untracked or local-only brain -> back up each first:
@@ -187,7 +187,7 @@ What `--save` does, in order:
 Sample close-out:
 
 ```
-=== safe-code v5.1.4 session complete ===
+=== safe-code v5.1.5 session complete ===
 Run: audit · profile: Cleanup · mode: A
 Save: local commits only; no push
 Brain: 214 lines (budget 300)
@@ -234,7 +234,7 @@ What the run does:
   `known total`.
 
 ```
-=== safe-code v5.1.4 session complete ===
+=== safe-code v5.1.5 session complete ===
 Run: light · profile: n/a · mode: n/a   (hygiene pass skipped (light run; /safe-code --audit runs it))
 Git: repo found | Remote: <URL> [Bucket A] | Save: local commit only; no push | Commits: pending — run /safe-code --save
 Brain: 214 lines (budget 300)
