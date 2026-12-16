@@ -586,6 +586,8 @@ t "hook: no git, [~] -> systemMessage" json_has "$LAST_OUT" systemMessage
 t "hook: no git -> no freshness line" hasnt "$(json_ctx "$LAST_OUT")" 'Brain freshness'
 
 # =============================================================================
+section "tracker and session brief consistency"
+t "tracker freshness regression suite" "$SH" "$REPO/tests/check-freshness.sh"
 END=$(date +%s)
 printf '\n%d passed, %d failed (%ss, bash %s)\n' "$PASSN" "$FAILN" "$((END - START))" "${BASH_VERSION:-?}"
 [ "$FAILN" -eq 0 ]

@@ -137,57 +137,17 @@ else
 fi
 echo
 
-# Advisory only. Treat the tracker as data, never as Git revision syntax.
-check_tracker() {
-	local file=.safe-code/context/progress-tracker.md stamp saved head trailers
-	if [ -L .safe-code ] || [ -L .safe-code/context ] || [ -L "$file" ]; then
-		warn "tracker: unsafe path"
-		return
-	fi
-	if [ ! -f "$file" ]; then
-		info "tracker: unstamped"
-		return
-	fi
-	stamp=$(LC_ALL=C awk '
-		/^last_synced_commit:/ {
-			sub(/^last_synced_commit:[[:space:]]*/, "")
-			sub(/[[:space:]]+$/, "")
-			value=$0
-			count++
-		}
-		END { if (count) print (count == 1 && length(value) ? value : "invalid") }
-	' "$file") || { warn "tracker: unknown (read failed)"; return; }
-	if [ -z "$stamp" ]; then
-		info "tracker: unstamped"
-		return
-	fi
-	if ! [[ "$stamp" =~ ^[0-9a-f]{7,40}$|^[0-9a-f]{64}$ ]]; then
-		warn "tracker: invalid commit marker"
-		return
-	fi
-	export GIT_NO_LAZY_FETCH=1
-	head=$(git rev-parse --verify 'HEAD^{commit}' 2>/dev/null) &&
-		saved=$(git rev-parse --verify "$stamp^{commit}" 2>/dev/null) &&
-		[[ "$saved" == "$stamp"* ]] || {
-			warn "tracker: unknown (cannot verify commit locally)"
-			return
-		}
-	if [ "$head" = "$saved" ]; then
-		pass "tracker: aligned at HEAD"
-	elif ! git merge-base --is-ancestor "$saved" "$head" 2>/dev/null; then
-		warn "tracker: non-ancestor or incomplete history (verify the checkout)"
-	elif ! trailers=$(git log --no-show-signature -201 --format='stamp:%(trailers:key=Safe-Code,valueonly,separator=%x2C)' "$saved..$head" 2>/dev/null); then
-		warn "tracker: unknown (history unavailable)"
-	elif printf '%s\n' "$trailers" | LC_ALL=C awk '
-		NR > 200 || !/^stamp:v?[0-9]+[.][0-9]+[.][0-9]+$/ { bad=1 }
-		END { exit (bad || !NR) }
-	'; then
-		info "tracker: save-only commits since last sync (verify working files)"
-	else
-		warn "tracker: review changes since last save"
-	fi
-}
-(check_tracker)
+case "$(bash "$SCRIPT_DIR/tracker-status.sh" . 2>/dev/null)" in
+	aligned) pass "tracker: aligned at HEAD" ;;
+	save-only) info "tracker: save-only commits since last sync (verify working files)" ;;
+	unstamped) info "tracker: unstamped" ;;
+	unsafe) warn "tracker: unsafe path" ;;
+	invalid) warn "tracker: invalid commit marker" ;;
+	non-ancestor) warn "tracker: non-ancestor or incomplete history (verify the checkout)" ;;
+	limit) warn "tracker: review history longer than 200 commits" ;;
+	review\ *) warn "tracker: review changes since last save" ;;
+	*) warn "tracker: unknown (cannot verify commit locally)" ;;
+esac
 
 # ---- 3. .safe-code/ session state ---------------------------------------------
 echo ".safe-code/ session state"

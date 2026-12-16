@@ -13,7 +13,7 @@ Read-only, always exit 0, no network, well under 300 ms; never commits, saves, o
 
 - **Brief** (when `.safe-code/` exists, ≤ 15 lines, each ≤ 180 chars) into the agent's context:
   the `AGENTS.md` one-liner, `ACTIVE.md` `next_action:`, the Open Questions count + top 2, and a
-  freshness warning when `HEAD` moved past `last_synced_commit:` with non-`Safe-Code:` commits.
+  freshness warning from the same `scripts/tracker-status.sh` helper as `check.sh`. Keep the helper beside both scripts. Verify uncommitted changes separately.
   It never reads `current-issues.md` or `SESSION.md` content (only its markers). A pointer, not
   the source of truth.
 - **Save reminder** to the user when the previous session left work unsaved. `SESSION.md`

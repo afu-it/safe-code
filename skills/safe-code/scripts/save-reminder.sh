@@ -305,12 +305,9 @@ TRACKER="$ROOT/.safe-code/context/progress-tracker.md"
 OQ_COUNT=0
 OQ1=""
 OQ2=""
-SYNC=""
-if [ -f "$TRACKER" ]; then
-	# One awk: line 1 = sync stamp (or empty), line 2 = open-question count,
-	# lines 3-4 = the top two open questions.
+if [ -f "$TRACKER" ] && [ ! -L "$ROOT/.safe-code" ] &&
+	[ ! -L "$ROOT/.safe-code/context" ] && [ ! -L "$TRACKER" ]; then
 	T_OUT="$(awk '
-		/^last_synced_commit:/ && sync == "" { sync = $2; if (sync == "") sync = "-" }
 		/^## / { in_s = ($0 ~ /^## Open Questions[[:space:]]*$/); next }
 		!in_s { next }
 		c { if ($0 ~ /-->/) c = 0; next }
@@ -320,10 +317,9 @@ if [ -f "$TRACKER" ]; then
 			if (t ~ /^(None|none)/ || t ~ /^~~/ || t ~ /^\[[xX]\]/ || t ~ /^<!--/) next
 			n++; if (n <= 2) top[n] = t
 		}
-		END { print sync; print n + 0; if (n >= 1) print top[1]; if (n >= 2) print top[2] }
+		END { print n + 0; if (n >= 1) print top[1]; if (n >= 2) print top[2] }
 	' "$TRACKER" 2>/dev/null)"
 	{
-		IFS= read -r SYNC
 		IFS= read -r OQ_COUNT
 		IFS= read -r OQ1
 		IFS= read -r OQ2
@@ -335,24 +331,19 @@ fi
 
 FRESH=""
 if [ "$IS_GIT" -eq 1 ]; then
-	case "$SYNC" in
-	"" | none | -)
+	status=$(bash "$(dirname "$0")/tracker-status.sh" "$ROOT" 2>/dev/null) || status=unknown
+	case "$status" in
+	aligned|save-only) ;;
+	unstamped)
 		git -C "$ROOT" rev-parse -q --verify HEAD >/dev/null 2>&1 &&
 			FRESH="Brain freshness: never synced (no last_synced_commit) - run /safe-code to populate and stamp it."
 		;;
-	*[!0-9a-fA-F]*)
-		# repo-controlled text: never hand a non-hex value to git as a revision
-		FRESH="Brain freshness: last_synced_commit is not a commit hash - treat context as possibly stale."
-		;;
-	*)
-		if drift="$(git -C "$ROOT" rev-list --count --invert-grep --grep='^Safe-Code: ' "${SYNC}..HEAD" -- 2>/dev/null)"; then
-			if [ "${drift:-0}" -gt 0 ] 2>/dev/null; then
-				FRESH="Brain freshness: STALE - ${drift} commit(s) since last sync ${SYNC} were not made by safe-code; re-check facts against the repo before relying on them."
-			fi
-		elif git -C "$ROOT" rev-parse -q --verify HEAD >/dev/null 2>&1; then
-			FRESH="Brain freshness: sync stamp ${SYNC} is not in this history (rebased or shallow?) - treat context as possibly stale."
-		fi
-		;;
+	invalid) FRESH="Brain freshness: last_synced_commit is not a commit hash or is repeated - possibly stale." ;;
+	unsafe) FRESH="Brain freshness: unsafe tracker path - verify the local file." ;;
+	non-ancestor) FRESH="Brain freshness: non-ancestor stamp or incomplete history - possibly stale." ;;
+	limit) FRESH="Brain freshness: over 200 commits since sync - review the project." ;;
+	review\ *) FRESH="Brain freshness: STALE - ${status#review } commit(s) without a recognized save trailer. Re-check the repo." ;;
+	*) FRESH="Brain freshness: sync stamp is not in this history or could not be verified - possibly stale." ;;
 	esac
 fi
 
