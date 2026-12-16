@@ -46,8 +46,8 @@ Stamp: `.safe-code/context/progress-tracker.md` carries `last_synced_commit: <ha
 On `/safe-code` and `/safe-code --continue`, after loading context:
 
 1. `last_synced_commit` missing -> context was never synced; treat empty files as First-Run Population and flag populated-but-unstamped files for a refresh check.
-2. Stamp == `HEAD`, or every commit in `stamp..HEAD` carries the `Safe-Code:` trailer (SKILL.md, Atomic Commit Split Rule; `git log --invert-grep --grep='^Safe-Code: ' <stamp>..HEAD` prints nothing) -> brain is fresh. Exactly the trailer commits are ignored, nothing else: the stamp is written before safe-code's own commits exist, so it always trails them.
-3. Otherwise -> drift-scan **signal files** in the commits without the trailer (`git log --format= --name-only --invert-grep --grep='^Safe-Code: ' <stamp>..HEAD`):
+2. Run the bundled scripts/check.sh. An aligned stamp or an ancestor followed by up to 200 commits with versioned Safe-Code trailers passes the commit check. Verify local changes separately. Unknown, invalid, non-ancestor and longer histories require review.
+3. Use only a verified ancestor hash for the range below. If unavailable, check the current files directly. Otherwise drift-scan **signal files** in all intervening commits (`git log --format= --name-only <stamp>..HEAD`):
    - dependency manifests/locks (`package.json`, `*-lock*`, `requirements*.txt`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `Gemfile`, …)
    - top-level folder add / remove / rename
    - build/test/run scripts and config (`tsconfig`, linter/formatter, CI, framework config)

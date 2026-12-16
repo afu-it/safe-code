@@ -2,6 +2,10 @@
 
 Release history for the `safe-code` skill. The README's "What's New" shows only the latest releases; this file keeps them all.
 
+**v5.1.3** — The tracker check now verifies Git ancestry and recognizes up to 200 consecutive saves with versioned Safe-Code trailers. Uncertain history prompts review. Working files still need a separate check.
+
+**v5.1.2** — Added advisory checks for missing, invalid and outdated tracker commits. Existing hard failure conditions and exit codes are unchanged.
+
 **v5.1.1** — a summary anyone can act on, and predictions that catch a wrong picture of the code early.
 
 - **Plain summary first.** Every run now opens its close-out with a few jargon-free sentences in the user's language: what happened, what it means for them, what needs them, and one next step. Bad news is in the first two sentences. The banner follows, unchanged — it stays the exact record. Rules in the new `references/plain-talk.md`: re-tell and never add, simpler not necessarily shorter, every path, command, and number copied exactly, everyday words, the user's language, flat prose. Adapted from the `bro` skill ([luchasarie/bro-skill](https://github.com/luchasarie/bro-skill), MIT); safe-code does not bundle or call it.

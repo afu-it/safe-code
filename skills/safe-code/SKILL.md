@@ -1,7 +1,7 @@
 ---
 name: safe-code
 description: "Use when asked to run a full repo hygiene pass, full cleanup, or to maintain a repo in one go — and whenever the user invokes /safe-code or any wrapper of it (/skill:safe-code, /skills safe-code, $safe-code, @safe-code, or bare safe-code), including --continue to resume saved work, --audit for the full hygiene pass, and --save to finalize docs and commit. Also use for first-time project setup, restoring project context or session memory, dead-code audits, or agent-config trust checks."
-version: "5.1.1"
+version: "5.1.3"
 ---
 
 # Safe Code
@@ -335,11 +335,11 @@ A checkpoint = update `SESSION.md` now (task states, drafts, current slice) so a
 
 ## Context Freshness Check
 
-`--save` stamps `last_synced_commit` + `context_synced_at` into `progress-tracker.md`; every `/safe-code`, `--continue`, and `--audit` compares it to `HEAD`. The stamp says *whether* to re-check, never *what* is true:
+`--save` writes `last_synced_commit` and `context_synced_at` to `progress-tracker.md`. On `/safe-code`, `--continue` and `--audit`, run the bundled `scripts/check.sh`. Verify working files separately.
 
-- Missing -> never synced: empty files get First-Run Population; populated-but-unstamped files a refresh check.
-- Equal to `HEAD`, or every commit in `stamp..HEAD` carries the `Safe-Code:` trailer (`git log --invert-grep --grep='^Safe-Code: ' <stamp>..HEAD` prints nothing) -> fresh.
-- Otherwise -> drift-scan signal files in the non-trailer commits; refresh affected sections from evidence (draft-until-save): **correct** technical claims, **preserve** rationales, lessons, BACKLOG items, and Open Questions.
+- Missing stamp? Populate empty files and review existing ones.
+- Accept HEAD or an ancestor followed by at most 200 commits, each with a versioned Safe-Code trailer.
+- Otherwise check signal files across the verified range or inspect current files if history is uncertain. Draft corrections until save. Preserve rationales, lessons, BACKLOG and Open Questions.
 
 > **Layer 3 Trigger:** On drift (stamp != `HEAD`), read `references/source-of-truth.md` (Context Freshness Procedure).
 
@@ -496,10 +496,10 @@ Verification fails or a regression appears -> `$debug-issue` on the symptom befo
 
 Re-read the user's original request and re-measure every count at report time (removed, flagged, tasks, self-test score) — never carry a number from mid-run notes; a disagreement with the task list holds the banner until reconciled. Self-diff the run (`git status --porcelain` + untracked edits vs the task list): a changed file no task claims goes on `Out-of-scope touches:`, and `rg -n '\[DEBUG-' .` must be empty. Changes this run did not make are `foreign` — **never reverted**, never staged; ask only if one blocks a task.
 
-`complete` is earned: any `[!]`, `[p]`, `[ ]`, or `[~]` task (except the `Save final docs/context updates…` item, and `Identity + account guard` on a run with no commit) makes the header `=== safe-code v5.1.1 session ended · <n> abandoned · <n> parked · <n> open ===`. **Plain summary first:** above the banner, a few jargon-free sentences in the user's language — what happened, what it means, what needs them, one next step; bad news first.
+`complete` is earned: any `[!]`, `[p]`, `[ ]`, or `[~]` task (except the `Save final docs/context updates…` item, and `Identity + account guard` on a run with no commit) makes the header `=== safe-code v5.1.3 session ended · <n> abandoned · <n> parked · <n> open ===`. **Plain summary first:** above the banner, a few jargon-free sentences in the user's language — what happened, what it means, what needs them, one next step; bad news first.
 
 ```
-=== safe-code v5.1.1 session complete ===
+=== safe-code v5.1.3 session complete ===
 Run: <setup (fresh) | setup (adopt) · Coverage: ~N% | light | audit> · profile: <Orientation | Audit | Cleanup | n/a> · mode: <A | B | C | n/a>
 Git: <state> | Remote: <URL | none> [Bucket <A|B|C>] | Save: local commit only; no push | Commits: <pending — run /safe-code --save | …>
 Brain: <N> lines (budget 300) [· local-only (gitignored)] [· Team: on (N authors, 90d)]
