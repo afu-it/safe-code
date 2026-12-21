@@ -2,6 +2,8 @@
 
 Release history for the `safe-code` skill. The README's "What's New" shows only the latest releases; this file keeps them all.
 
+**v5.1.7** — All GitHub Actions checks now use checkout v7.0.1 on Node.js 24. Local project workflows are unchanged.
+
 **v5.1.6** — Added an offline SQLite migration check and pre-deploy integration guidance. Existing projects need to wire the check into their deployment command.
 
 **v5.1.5** — The session brief and project check flag project changes even in tagged saves, count staged, unstaged and untracked changes, and compare the saved branch when available. Existing trackers need no migration.

@@ -10,7 +10,7 @@ jobs:
     name: check-version (maintainer guard)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Assert version agrees across SKILL.md + README + examples
         run: bash scripts/check-version.sh
 
@@ -18,7 +18,7 @@ jobs:
     name: check-privacy (shipped files stay generic)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: No personal paths, emails, or token shapes in shipped files
         run: bash scripts/check-privacy.sh
 
@@ -30,7 +30,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Offline migration gate fixtures
         run: python3 -I -B tests/scripts/migration-gate.py
       - name: check.sh / migrate.sh / save-reminder.sh fixture tests
