@@ -36,6 +36,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Public release fixtures
         run: python3 -I -B tests/scripts/public.py
+      - name: Recovery fixtures
+        run: python3 -I -B tests/scripts/recovery.py
       - name: Offline migration gate fixtures
         run: python3 -I -B tests/scripts/migration-gate.py
       - name: check.sh / migrate.sh / save-reminder.sh fixture tests

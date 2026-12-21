@@ -1,8 +1,8 @@
-# safe-code v5.1.9
+# safe-code v5.2.0
 
 > **Project memory that checks itself, for every coding agent.**
 
-[![version](https://img.shields.io/badge/version-5.1.9-teal?style=flat-square)](./skills/safe-code/SKILL.md)
+[![version](https://img.shields.io/badge/version-5.2.0-teal?style=flat-square)](./skills/safe-code/SKILL.md)
 [![works with](https://img.shields.io/badge/works%20with-Codex%20%7C%20Claude%20%7C%20Cursor%20%7C%20Windsurf-blue?style=flat-square)](#host-support)
 [![pushes](https://img.shields.io/badge/pushes-never-orange?style=flat-square)](#safety-guarantees)
 [![network calls](https://img.shields.io/badge/network%20calls-none-lightgrey?style=flat-square)](#requirements--privacy)
@@ -131,7 +131,7 @@ Session files: 6 created  ·  Legacy: none
 Imported: CLAUDE.md, .cursorrules, 3 ADRs linked (11 facts, 2 open questions)  ·  History: 200 commits read
 All paths inside project root. Proceeding.
 
-=== safe-code v5.1.9 session complete ===
+=== safe-code v5.2.0 session complete ===
 Run: setup (adopt) · Coverage: ~85% · profile: Audit · mode: C
 Git: repo found | 214 commits | branch: main | Remote: none [Bucket C] | Save: local commit only; no push | Commits: pending — run /safe-code --save
 Graph: codegraph ready | files: 212 | nodes: 1840 | edges: 3105
@@ -153,7 +153,7 @@ you> /safe-code
 Saved safe-code session found; resuming automatically. Say "fresh pass" to ignore saved state.
 Pending: add CSV export to the reports page | Next: add CSV export to the reports page
 
-=== safe-code v5.1.9 session complete ===
+=== safe-code v5.2.0 session complete ===
 Run: light · profile: n/a · mode: n/a · hygiene pass skipped (light run; /safe-code --audit runs it)
 Git: repo found | 231 commits | branch: main | unpushed: 2 | Save: local commit only; no push | Commits: pending — run /safe-code --save
 Brain: 192 lines (budget 300) · Team: on (3 authors, 90d)
@@ -336,6 +336,10 @@ bash "$S/migrate.sh" --apply       # move files into .safe-code/ (uses git mv wh
 
 ---
 
+## Health and recovery
+
+From the project root, run `python3 -I -B "$S/health.py" status` for a read-only JSON report on the twelve core notes. The optional [recovery guide](skills/safe-code/references/recovery.md) covers private snapshots and previewing missing files before restoring them. Requires Python 3.9+ on Linux or macOS. Use a full project backup before migrating legacy layouts.
+
 ## Requirements & privacy
 
 - **An agent that loads skills.** No API key, account, or sign-up for safe-code itself.
@@ -399,11 +403,11 @@ Remove the skill, then whatever it wrote into your projects. Nothing here is req
 
 ## What's New
 
+**v5.2.0** — Check twelve project notes, create private local snapshots and preview missing-file recovery without overwriting existing notes.
+
 **v5.1.9** — Legacy migration previews conflicts before applying changes. Invalid project paths, linked migration directories and existing config backups stop the upgrade.
 
 **v5.1.8** — Privacy checks cover docs, tests and CI. Findings show locations without line contents. Added contributor and security reporting guidance.
-
-**v5.1.7** — All GitHub Actions checks now use checkout v7.0.1 on Node.js 24. Local project workflows are unchanged.
 
 **v5.1.3** — The tracker check recognizes versioned save trailers and warns when history cannot establish ancestry.
 

@@ -8,6 +8,7 @@ Run these checks from the repository root with Git, Bash and Python 3 installed.
 bash scripts/check-version.sh
 bash scripts/check-privacy.sh
 python3 -I -B tests/scripts/public.py
+python3 -I -B tests/scripts/recovery.py
 python3 -I -B tests/scripts/migration-gate.py
 bash tests/scripts/run.sh -v
 ```

@@ -2,6 +2,8 @@
 
 Release history for the `safe-code` skill. The README's "What's New" shows only the latest releases; this file keeps them all.
 
+**v5.2.0** — Check twelve project notes, create private local snapshots and preview missing-file recovery without overwriting existing notes.
+
 **v5.1.9** — Legacy migration previews conflicts before applying changes. Invalid project paths, linked migration directories and existing config backups stop the upgrade.
 
 **v5.1.8** — Privacy checks cover docs, tests and CI. Findings show locations without line contents. Added contributor and security reporting guidance.
