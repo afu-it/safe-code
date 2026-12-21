@@ -22,7 +22,7 @@
 # a root CHANGELOG.md moves only with the v3 .gitignore entry.
 #
 # Safe by default: DRY-RUN unless you pass --apply. Never overwrites an existing
-# file in .safe-code/ (conflicts are reported and skipped). Never deletes
+# file in .safe-code/ (conflicts block apply). Never deletes
 # anything other than now-empty legacy folders, and only with --apply.
 #
 # Ships inside the skill (<skill-dir>/scripts/migrate.sh); the skill's source
@@ -35,7 +35,7 @@
 #
 # Exit codes:
 #   0  nothing to do, or migration completed (or previewed) cleanly
-#   1  completed/previewed but some files were skipped due to conflicts
+#   1  invalid input, conflict or operation failed
 set -u
 
 # sibling scripts (check.sh) live next to this one
@@ -51,7 +51,13 @@ for arg in "$@"; do
 		sed -n '2,38p' "$0" | sed 's/^# \{0,1\}//'
 		exit 0
 		;;
-	*) ROOT_ARG="$arg" ;;
+	-*) echo "Unknown option" >&2; exit 1 ;;
+	*)
+		if [ -n "$ROOT_ARG" ] || [ ! -d "$arg" ]; then
+			echo "Expected one existing project directory" >&2
+			exit 1
+		fi
+		ROOT_ARG="$arg" ;;
 	esac
 done
 
@@ -111,6 +117,28 @@ LEGACY_DIRS=(
 	".codex/memory" ".claude/memory" ".cursor/memory" ".windsurf/memory"
 	".agents"
 )
+
+# Refuse ambiguous paths before reading markers or moving any files.
+for path in .safe-code .safe-code/context .safe-code/context/feature-specs \
+    .gitignore AGENTS.md context context/feature-specs "${LEGACY_DIRS[@]}"; do
+	if [ -L "$path" ] || [ -L "${path%%/*}" ]; then
+		warn "linked migration path — review manually"
+		exit 1
+	fi
+done
+if [ "$APPLY" -eq 1 ]; then
+	for path in .gitignore.safe-code.bak AGENTS.md.safe-code.bak; do
+		if [ -e "$path" ] || [ -L "$path" ]; then
+			warn "existing config backup — review manually"
+			exit 1
+		fi
+	done
+	# Preview the same plan before applying, including duplicate destinations.
+	bash "$SCRIPT_DIR/migrate.sh" "$PWD" >/dev/null || {
+		warn "migration blocked — run without --apply to review conflicts"
+		exit 1
+	}
+fi
 
 printf "safe-code migrate (v4.0 layout)\n"
 info "project root: $ROOT"
@@ -218,13 +246,14 @@ if [ "${#FOUND[@]}" -eq 0 ] && [ "$V3_CONTEXT" -eq 0 ]; then
 fi
 
 # ---- migrate ----------------------------------------------------------------
+PLANNED=()
 MOVED=0
 SKIPPED=0
 
 ensure_dir() { # ensure_dir <path>
 	if [ ! -d "$1" ]; then
 		if [ "$APPLY" -eq 1 ]; then
-			mkdir -p "$1"
+			mkdir -p "$1" || exit 1
 			pass "created $1/"
 		else
 			info "would create $1/"
@@ -235,16 +264,25 @@ ensure_dir() { # ensure_dir <path>
 move_file() { # move_file <src> <dest>
 	local src="$1" dest="$2" base
 	base="$(basename "$src")"
-	if [ -e "$dest" ]; then
+	local prior
+	for prior in ${PLANNED[@]+"${PLANNED[@]}"}; do
+		if [ "$dest" = "$prior" ]; then
+			skip "multiple sources for $dest"
+			SKIPPED=$((SKIPPED + 1))
+			return
+		fi
+	done
+	PLANNED+=("$dest")
+	if [ -e "$dest" ] || [ -L "$dest" ]; then
 		skip "$base — already exists at $dest (left $src in place)"
 		SKIPPED=$((SKIPPED + 1))
 		return
 	fi
 	if [ "$APPLY" -eq 1 ]; then
 		if command -v git >/dev/null 2>&1 && git ls-files --error-unmatch "$src" >/dev/null 2>&1; then
-			git mv "$src" "$dest" 2>/dev/null || mv "$src" "$dest"
+			git mv "$src" "$dest" 2>/dev/null || mv "$src" "$dest" || exit 1
 		else
-			mv "$src" "$dest"
+			mv "$src" "$dest" || exit 1
 		fi
 		move "$src -> $dest"
 	else
@@ -299,7 +337,7 @@ echo "Config patches"
 if [ -f .gitignore ] && grep -qE '^/?context/current-issues\.md' .gitignore; then
 	if [ "$APPLY" -eq 1 ]; then
 		sed -i.safe-code.bak -E 's#^/?context/current-issues\.md#/.safe-code/context/current-issues.md#' .gitignore &&
-			rm -f .gitignore.safe-code.bak
+			rm -f .gitignore.safe-code.bak || exit 1
 		pass ".gitignore: /context/current-issues.md -> /.safe-code/context/current-issues.md"
 	else
 		info "would patch .gitignore entry to /.safe-code/context/current-issues.md"
@@ -327,7 +365,7 @@ fi
 if [ -f AGENTS.md ] && [ -n "$AGENTS_GREP" ] && grep -qE "$AGENTS_GREP" AGENTS.md; then
 	if [ "$APPLY" -eq 1 ]; then
 		sed -i.safe-code.bak -E "$AGENTS_SED" AGENTS.md &&
-			rm -f AGENTS.md.safe-code.bak
+			rm -f AGENTS.md.safe-code.bak || exit 1
 		pass "AGENTS.md: old context/ and .agents/ session-file references rewritten to .safe-code/"
 	else
 		info "would rewrite AGENTS.md context/ and .agents/ session-file references to .safe-code/"

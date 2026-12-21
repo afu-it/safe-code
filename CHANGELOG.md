@@ -2,6 +2,8 @@
 
 Release history for the `safe-code` skill. The README's "What's New" shows only the latest releases; this file keeps them all.
 
+**v5.1.9** — Legacy migration previews conflicts before applying changes. Invalid project paths, linked migration directories and existing config backups stop the upgrade.
+
 **v5.1.8** — Privacy checks cover docs, tests and CI. Findings show locations without line contents. Added contributor and security reporting guidance.
 
 **v5.1.7** — All GitHub Actions checks now use checkout v7.0.1 on Node.js 24. Local project workflows are unchanged.
