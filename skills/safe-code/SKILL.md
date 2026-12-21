@@ -1,7 +1,7 @@
 ---
 name: safe-code
 description: "Use when asked to run a full repo hygiene pass, full cleanup, or to maintain a repo in one go — and whenever the user invokes /safe-code or any wrapper of it (/skill:safe-code, /skills safe-code, $safe-code, @safe-code, or bare safe-code), including --continue to resume saved work, --audit for the full hygiene pass, and --save to finalize docs and commit. Also use for first-time project setup, restoring project context or session memory, dead-code audits, or agent-config trust checks."
-version: "5.1.5"
+version: "5.1.6"
 ---
 
 # Safe Code
@@ -28,7 +28,7 @@ Set up and keep a project brain, resume saved work, and — when asked — run a
 - **Shared checkout, no destructive git.** Before any git command that rewrites the working tree or reads an old commit, follow `references/multi-session.md` (Shared-checkout rules). Subagents too.
 - **One shell command, one purpose.** Never chain `rm` into unrelated work. Tracked files -> `git rm`; untracked -> `.safe-code/backups/` or the OS trash, never `rm`.
 - **A version or setup the user chose is not reverted on a regression.** Fix forward; offer the revert, never take it unasked.
-- **Deploy CLIs ship the working tree, not the last commit** (e.g. wrangler, vercel, fly): note it in `AGENTS.md` toolchain quirks when used; check what is live before deploying an older commit. safe-code never deploys.
+- Deploy CLIs ship the working tree. Record this in AGENTS.md and check live state before rollback. Before DB deployments enforce `references/migration-gate.md`. Safe Code never deploys.
 
 ## Six-File Save Rule
 
@@ -496,10 +496,10 @@ Verification fails or a regression appears -> `$debug-issue` on the symptom befo
 
 Re-read the user's original request and re-measure every count at report time (removed, flagged, tasks, self-test score) — never carry a number from mid-run notes; a disagreement with the task list holds the banner until reconciled. Self-diff the run (`git status --porcelain` + untracked edits vs the task list): a changed file no task claims goes on `Out-of-scope touches:`, and `rg -n '\[DEBUG-' .` must be empty. Changes this run did not make are `foreign` — **never reverted**, never staged; ask only if one blocks a task.
 
-`complete` is earned: any `[!]`, `[p]`, `[ ]`, or `[~]` task (except the `Save final docs/context updates…` item, and `Identity + account guard` on a run with no commit) makes the header `=== safe-code v5.1.5 session ended · <n> abandoned · <n> parked · <n> open ===`. **Plain summary first:** above the banner, a few jargon-free sentences in the user's language — what happened, what it means, what needs them, one next step; bad news first.
+`complete` is earned: any `[!]`, `[p]`, `[ ]`, or `[~]` task (except the `Save final docs/context updates…` item, and `Identity + account guard` on a run with no commit) makes the header `=== safe-code v5.1.6 session ended · <n> abandoned · <n> parked · <n> open ===`. **Plain summary first:** above the banner, a few jargon-free sentences in the user's language — what happened, what it means, what needs them, one next step; bad news first.
 
 ```
-=== safe-code v5.1.5 session complete ===
+=== safe-code v5.1.6 session complete ===
 Run: <setup (fresh) | setup (adopt) · Coverage: ~N% | light | audit> · profile: <Orientation | Audit | Cleanup | n/a> · mode: <A | B | C | n/a>
 Git: <state> | Remote: <URL | none> [Bucket <A|B|C>] | Save: local commit only; no push | Commits: <pending — run /safe-code --save | …>
 Brain: <N> lines (budget 300) [· local-only (gitignored)] [· Team: on (N authors, 90d)]

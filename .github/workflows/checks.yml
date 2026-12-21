@@ -31,6 +31,8 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     steps:
       - uses: actions/checkout@v4
+      - name: Offline migration gate fixtures
+        run: python3 -I -B tests/scripts/migration-gate.py
       - name: check.sh / migrate.sh / save-reminder.sh fixture tests
         # macOS runs the stock /bin/bash (3.2), the floor the scripts support
         run: |

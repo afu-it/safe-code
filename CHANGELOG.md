@@ -2,6 +2,8 @@
 
 Release history for the `safe-code` skill. The README's "What's New" shows only the latest releases; this file keeps them all.
 
+**v5.1.6** — Added an offline SQLite migration check and pre-deploy integration guidance. Existing projects need to wire the check into their deployment command.
+
 **v5.1.5** — The session brief and project check flag project changes even in tagged saves, count staged, unstaged and untracked changes, and compare the saved branch when available. Existing trackers need no migration.
 
 **v5.1.4** — The session brief and `check.sh` now use the same Git history check. Both recognize older two-part save versions and flag divergent history, repeated stamps and ranges over 200 commits for review. A commit subject alone cannot mark a save.
