@@ -19,7 +19,7 @@ echo 'last_synced_commit: deadbee' > "$tracker"
 expect unknown
 git init -q
 git config user.name Tester
-git config user.email test@example.invalid
+git config user.email test@example.org
 git commit --allow-empty -qm initial
 stamp=$(git rev-parse --short HEAD)
 echo "last_synced_commit: $stamp" > "$tracker"
