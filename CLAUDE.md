@@ -13,8 +13,7 @@ This is the **source repository for the `safe-code` agent skill** and its helper
 No build or linters in the usual sense. The deterministic contract is bash, guarded by fixture tests (`bash tests/scripts/run.sh`, CI job `script-tests`):
 
 ```bash
-# check.sh, migrate.sh, save-reminder.sh, save.sh ship with the skill in skills/safe-code/scripts/
-# (so `npx skills add` installs them); scripts/<name>.sh at the root are thin exec shims (none for save.sh: this repo has no brain to save).
+# scripts/{check,migrate,save-reminder}.sh at the root are thin exec shims to the shipped scripts listed below.
 bash scripts/check.sh [project-root]      # shim -> skills/safe-code/scripts/check.sh: verify safe-code conventions in a TARGET project
 bash scripts/migrate.sh                    # shim -> skills/safe-code/scripts/migrate.sh: preview legacy-layout migration (dry-run)
 bash scripts/migrate.sh --apply [root]     # perform the migration (uses git mv when tracked)
@@ -25,7 +24,21 @@ bash tests/scripts/run.sh [-v]             # fixture tests for the shipped scrip
 bash scripts/save-reminder.sh              # shim -> skills/safe-code/scripts/save-reminder.sh (ships with the skill; opt-in SessionStart hook = brain brief + save reminder: one JSON line, brief in hookSpecificOutput.additionalContext, reminder in top-level systemMessage only when unsaved; `--no-brief` reminder only; `--plain` text for non-JSON hosts; stamp `.safe-code/.last-save`)
 ```
 
-- `check.sh` is the only shipped script that "fails" (exit 1) — and only on its hard checks (today two; the summary counts them): a committed `.safe-code/context/current-issues.md` (it may hold secrets/logs) and anything committed under `.safe-code/security/` (audit reports can describe unfixed vulnerabilities). Everything else is an advisory warning. `check.sh`, `migrate.sh` and `save-reminder.sh` locate the project root with the one rule in `references/monorepo.md` (nearest dir holding `.safe-code/`, never above the git toplevel; else the git toplevel), so they run against a *consumer* project, not this repo.
+### Shipped scripts
+
+These live in `skills/safe-code/scripts/`, so `npx skills add` installs them. `tests/scripts/public.py` fails when this list and that folder differ.
+
+- `check.sh` — verifies safe-code conventions in a consumer project. It exits 1 only on its hard checks (today two; the summary counts them): a committed `.safe-code/context/current-issues.md` (it may hold secrets/logs) and anything committed under `.safe-code/security/` (audit reports can describe unfixed vulnerabilities). Everything else is an advisory warning.
+- `check-migrations.py` — runs a folder of numbered SQLite/D1 migrations in memory and exits non-zero on the first bad one (`references/migration-gate.md`).
+- `health.py` — reports on twelve core notes, takes private snapshots, restores missing notes from one (`references/recovery.md`).
+- `migrate.sh` — previews, and with `--apply` performs, the move of a legacy layout into `.safe-code/`.
+- `predeploy.sh` — finds the migrations folder and runs `check-migrations.py` on it, as a blocking pre-deploy step. Never deploys.
+- `save.sh` — the mechanical half of `--save`: check, commit, stamp. Exit 2 = refused and nothing changed, exit 1 = stopped partway.
+- `save-reminder.sh` — the opt-in `SessionStart` hook. Always exits 0.
+- `tracker-status.sh` — read-only helper that `check.sh`, `save.sh` and `save-reminder.sh` call.
+
+`check.sh`, `migrate.sh` and `save-reminder.sh` locate the project root with the one rule in `references/monorepo.md` (nearest dir holding `.safe-code/`, never above the git toplevel; else the git toplevel), so they run against a *consumer* project, not this repo.
+
 - Script edits: `bash tests/scripts/run.sh` (run it under `/bin/bash` too — CI covers bash 3.2 on macOS) plus `bash -n` and `shellcheck -S warning`. Skill prose edits: verify by `grep` (the implementation plans in `docs/superpowers/plans/` use exact-string `grep` assertions as their test harness) and by reading the changed prose end-to-end. Agent behaviour: the manual pre-release scenarios in `tests/scenarios/` (`build-fixture.sh [--team] [--adopt]` + `assert.sh`; cost tokens, not in CI).
 
 ## Architecture (the big picture)
@@ -68,7 +81,7 @@ Because of this, **never inline template bodies or long detail into `SKILL.md`**
 ## Conventions that span multiple files (get these right)
 
 - **Version bumps are not single-edit.** A version string lives in these places, which must move together: `SKILL.md` frontmatter `version:`; the two Step 8 banners (`=== safe-code vX.Y session complete ===` and the `=== safe-code vX.Y session ended · … ===` variant); the `README.md` H1 (`# safe-code vX.Y`), badge, and sample banners; the `README.md` "What's New" section (latest 2–3 releases) and the root `CHANGELOG.md` entry; and the close-out banners in `skills/safe-code/references/examples.md`. Versions are `MAJOR.MINOR` (e.g. `5.0`; a third part is accepted). The `Safe-Code: <version>` commit trailer and the `references/final-banner.md` full banner use `<version>`, never a literal number. `check-version.sh` guards all of them, including the newest "What's New" and `CHANGELOG.md` entries, and fails when a mention disappears. A version change that only touches the frontmatter is incomplete — run `bash scripts/check-version.sh` (source of truth = `SKILL.md` frontmatter; it fails on any mismatch, including the examples banner) and grep the repo for the old number before considering it done. (`safe-refactor-code/SKILL.md` carries its own `metadata.version` and can lag intentionally.)
-- **`check.sh`, `migrate.sh` and `save.sh` in `skills/safe-code/scripts/` encode SKILL.md's conventions.** If you add, rename, or move a session file or `context/` file in SKILL.md, update the hardcoded file lists in all three scripts so the deterministic contract stays in sync with the prose.
+- **`check.sh`, `health.py`, `migrate.sh` and `save.sh` in `skills/safe-code/scripts/` encode SKILL.md's conventions.** If you add, rename, or move a session file or `context/` file in SKILL.md, update the hardcoded file lists in all four scripts so the deterministic contract stays in sync with the prose.
 - **`--save` never pushes.** Any edit that touches `save.sh` or the save flow must preserve "local commit only" and never stage a file that was not named. The one exception is `.gitignore`, when its only change is the lines `save.sh` adds for `.last-save` and `backups/`. (Since v4.2 the save splits into atomic conventional commits — still local-only.)
 - **Ideas come in through a grill, not a drip.** Candidate rules from other skills or from incident logs are batched, discussed (scope, conflicts with existing principles: Proportional Ceremony, six-file limit, never-blocking hooks, Scope Rule), and shipped as ONE release, dogfooded on a real project before push. Conflicting ideas are dropped, not bent in.
   - 5.1.1 (plain summary + a project briefing in plain talk, since retired + Predict, Then Compare) is prose-only. Dogfooded on the scenario fixture: one fix task (plain summary above the banner, `predict:` / `observed:` pair, `Surprises: none`; `assert.sh --light` 18/0) and one briefing run (prose, no labels). Not exercised: a `surprise:` (the prediction was right), a non-English briefing.
