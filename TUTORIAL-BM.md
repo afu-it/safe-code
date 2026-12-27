@@ -67,7 +67,7 @@ AGENTS.md
 
 Setup juga tambah tiga baris dalam `.gitignore`: `/.safe-code/context/current-issues.md`, `/.safe-code/backups/`, dan `/.safe-code/.last-save`.
 
-Run pertama ialah run **setup**: ia isi context dengan apa yang boleh dibuktikan dari repo, self-test context tu, dan buat audit dapatan sahaja (tiada apa-apa dibuang masa run pertama). Projek baru atau yang hampir kosong dapat setup **fresh**; projek sedia ada yang dah ada sejarah sebenar dapat setup **adopt** (bahagian 6).
+Run pertama ialah run **setup**: ia isi context dengan apa yang boleh dibuktikan dari repo, dan self-test context tu. Tiada apa-apa dibuang masa run pertama. Projek baru atau yang hampir kosong dapat setup **fresh**; projek sedia ada yang dah ada sejarah sebenar dapat setup **adopt** (bahagian 6).
 
 Baris pertama balasan agent bagitahu keadaan brain: `[safe-code: no project brain — initializing now]` masa run pertama, dan `[safe-code: brain loaded @ <commit>]` dalam session seterusnya. Kalau nampak baris ni, maknanya agent kerja berdasarkan brain, bukan main teka.
 
@@ -198,19 +198,13 @@ Jika lupa dan taip `/safe-code`, safe-code auto-detect saved unfinished work dan
 
 Kalau session lepas habis tanpa `--save`, kerjanya masih dalam `SESSION.md`. `--continue` akan beritahu (`Unsaved work from the last session found in SESSION.md — merged into this run`) dan gabungkan task dan draf tu ke dalam senarai baru — tak pernah tulis ganti. Jalankan `/safe-code --save` bila nak simpan terus.
 
-## 8b. Run Ringan dan `--audit`
+## 8b. Run Ringan
 
-Bila projek dah ada brain, `/safe-code` biasa ialah **run ringan** (light): ia load brain, semak dengan commit terkini, sambung kerja yang disave atau buat apa yang anda minta, dan berhenti di situ. Ia tak cari dead code, tak audit config agent, dan tak buat sapuan refactor. Banner akhir tulis `hygiene pass skipped (light run; /safe-code --audit runs it)`.
+Bila projek dah ada brain, `/safe-code` biasa ialah **run ringan** (light): ia load brain, semak dengan commit terkini, sambung kerja yang disave atau buat apa yang anda minta, dan berhenti di situ. Ia tak cari dead code atau refactor sendiri.
 
-Nak hygiene pass penuh? Minta:
+Nak semua tu? Minta guna ayat sendiri, dalam apa-apa bahasa ("cari dead code", "buang modul lama ni", "rename X"). Untuk pembuangan, safe-code scan dulu dan tunjuk pelan. Ia terus jalan sendiri hanya bila buktinya kuat, fail tu bersih dalam git, dan boleh rollback; kalau tak, ia tunggu anda kata ya. Pembuangan dibuat satu slice demi satu, setiap satu disahkan dan ada restore pointer.
 
-```text
-/safe-code --audit
-```
-
-Minta guna ayat sendiri pun jadi, dalam apa-apa bahasa ("kemas repo ni", "cari dead code", "audit projek ni"). Run audit buat semua yang run ringan buat, tambah audit dead code, audit kepercayaan config agent, dan sapuan refactor. Apa yang betul-betul berubah masih ikut mod pelaksanaan: **A** jalankan pelan yang selamat, **B** tunjuk pelan dan tunggu anda, **C** lapor dapatan sahaja. Pembuangan dibuat satu slice demi satu, setiap satu disahkan dan ada restore pointer. Permintaan khusus ("fix bug ni", "rename X") ialah kerja anda, bukan sapuan, jadi ia kekal run ringan.
-
-Baris pertama banner akhir sebut jenis run: `Run: setup (fresh)`, `Run: setup (adopt) · Coverage: ~N%`, `Run: light`, atau `Run: audit`.
+Baris pertama banner akhir sebut jenis run: `Run: setup (fresh)`, `Run: setup (adopt) · Coverage: ~N%`, atau `Run: light`.
 
 ## 9. Save Kerja
 
@@ -292,7 +286,7 @@ Peraturan anda sendiri didahulukan. Apa yang anda minta sekarang, peraturan dala
 
 Keselamatan jadi sebahagian kerja biasa, bukan kerja berasingan. Bila sesuatu kerja sentuh tempat di mana input luar bertemu data anda (borang, login, query database, muat naik fail, webhook), safe-code namakan semakan yang halang salah guna sebelum ia tulis kod, dan semak tempat itu sekali lagi selepas siap. Nak semakan lebih dalam, minta "security audit": safe-code guna skill pilihan `security-audit` daripada Cloudflare (ia tanya sekali sebelum pasang) dan simpan laporan dalam folder peribadi yang tak di-commit. Tiada tool boleh janji sifar kesilapan keselamatan; ini kurangkan kemungkinan dan beritahu apa yang belum disemak.
 
-Bina sekali sahaja — lepas tu ia sentiasa terkini: kalau MCP server dah disambung, graph sync semula setiap kali fail berubah; kalau tak, setiap run `/safe-code` mula dengan `codegraph sync` (bawah satu saat). Tak payah rebuild manual. Graph yang sama juga dipakai untuk audit dead code, semak impak, dan pilih test mana nak dijalankan.
+Bina sekali sahaja — lepas tu ia sentiasa terkini: kalau MCP server dah disambung, graph sync semula setiap kali fail berubah; kalau tak, setiap run `/safe-code` mula dengan `codegraph sync` (bawah satu saat). Tak payah rebuild manual. Graph yang sama juga dipakai untuk cari dead code, semak impak, dan pilih test mana nak dijalankan.
 
 ## 11. Helper Skills
 
@@ -308,13 +302,13 @@ safe-code guna helper skills secara internal bila perlu:
 - `review-changes` — review atas dua paksi, Standards (`code-standards.md` anda + senarai code smell asas) dan Spec (adakah ia buat apa yang spec aktif minta: tertinggal, scope creep, salah), dilapor berasingan
 - `debug-issue` — bina command yang boleh reproduce bug *sebelum* buat teori, kecilkan repro, susun 3–5 hipotesis yang boleh diuji, probe satu pembolehubah pada satu masa, tulis regression test di seam yang betul, dan bersihkan log bertag
 
-Helper skills analyze dahulu. Sapuan cleanup dan refactor hanya jalan dalam run audit (`--audit` atau bila anda minta kemas), dengan scope jelas dan ada bukti; refactor yang anda minta terus boleh jalan dalam mana-mana run.
+Helper skills analyze dahulu. Cari dead code, buang kod, atau refactor hanya jalan bila anda minta, dengan scope jelas dan ada bukti.
 
 ## 12. Macam mana safe-code tahu ia dah siap
 
 Setiap task dalam satu run bawa check penutupnya sebelum kerja bermula (`check: <command> · expect: <token>`) dan hanya ditutup atas kesan yang diperhati — bukan "exit code 0" atau tool kata "success". Kalau anda minta beberapa perkara, safe-code senaraikan setiap satu dalam `SESSION.md ## Requested` dan semak senarai itu di hujung; item yang tak diperhati menghalang dakwaan "siap". Task yang rupanya mustahil ditanda `[!] abandoned` dengan sebab dan muncul dalam banner akhir — tak pernah digugurkan senyap. Task yang tunggu kelulusan yang session tak boleh dapat (contohnya pelan cleanup dalam run headless) ditanda `[p] parked: needs approval`: masih terbuka, dikira berasingan dalam banner (`session ended · … parked …`), dan dibawa ke session seterusnya. Setiap nombor dalam banner itu diukur semula masa lapor, bukan disalin dari nota tengah run.
 
-Banner dibuka dengan baris run (`Run: light · …`) dan baris `Brain:` yang tunjuk saiz context berbanding bajetnya (tambah `Team: on …` dalam team mode). Ia juga bagitahu dua perkara pasal git: `unpushed: N` bila ada commit local yang belum ada di remote (tak ditunjuk kalau kosong; `no upstream` kalau branch tu tiada remote), dan apa-apa perubahan `foreign` — fail yang berubah masa run tapi tiada task yang boleh terangkan. safe-code lapor dan biarkan saja; ia tak pernah revert. Kalau ada session agent lain tengah kerja dalam folder yang sama, safe-code beritahu di awal run dan cadangkan worktree berasingan untuk kerja yang panjang.
+Banner dibuka dengan baris run (`Run: light`) dan baris `Brain:` yang tunjuk saiz context berbanding bajetnya (tambah `Team: on …` dalam team mode). Ia juga bagitahu dua perkara pasal git: `unpushed: N` bila ada commit local yang belum ada di remote (tak ditunjuk kalau kosong; `no upstream` kalau branch tu tiada remote), dan apa-apa perubahan `foreign` — fail yang berubah masa run tapi tiada task yang boleh terangkan. safe-code lapor dan biarkan saja; ia tak pernah revert. Kalau ada session agent lain tengah kerja dalam folder yang sama, safe-code beritahu di awal run dan cadangkan worktree berasingan untuk kerja yang panjang.
 
 ## 13. Uninstall
 

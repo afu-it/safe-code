@@ -51,7 +51,7 @@ If (4) = no → stop, show options to the user before acting. If (4) = yes → p
 
 **Stop and ask when:** the action is irreversible (no git, no backup) or confidence is Low. A reversible change that grows past 10 files is split into verified slices, not stopped.
 
-**Never ask about Medium confidence candidates** — under safe-code, apply its Medium Auto-Promotion Rule (Step 4) instead.
+**Flag Medium confidence candidates**; deleting one needs explicit approval.
 
 ## Reasoning Format
 
@@ -65,15 +65,15 @@ Reasoning:
   Assumptions: <list — or "none">
 ```
 
-Under safe-code, Steps 3–5 emit this same block with step-specific fields (listed at each step); do not invent a new shape. Full block vs one-liner is governed by Proportional Ceremony below.
+Under safe-code, Step 3 emits this same block with step-specific fields (listed at each step); do not invent a new shape. Full block vs one-liner is governed by Proportional Ceremony below.
 
 ## Proportional Ceremony
 
 Ceremony must scale to run size — a routine resume in a small repo must not read like an audit report. This rule compresses **output**, never verification: every check still runs; only how much you print about it changes. It never picks a lighter test tier either — test depth by change size only when the project declares tiers in its standards (under safe-code, `code-standards.md`).
 
-- **Full Reasoning block** only when the decision is risky, non-default, or surprising: Mode B/C boundary calls, blast radius > 3 files, anything irreversible, conflicting evidence, or any Stop-and-Ask trigger.
-- **One-liner otherwise**: `Reasoning: <decision> — <why> (reversible: yes)`. Under safe-code, Steps 3c, 3d, 3f, 4b, and 5 accept this compact form; their step-specific fields are the menu of what to *consider*, not mandatory output.
-- **Final summary** (safe-code Step 8): on light, Orientation, and routine-resume runs, omit banner lines whose value is `none`, `skipped: not in scope`, `skipped: routine resume`, or `not needed`. Always keep the header, run/mode, git/save/commits lines, and the task-list line.
+- **Full Reasoning block** only when the decision is risky, non-default, or surprising: a removal that needs approval, blast radius > 3 files, anything irreversible, conflicting evidence, or any Stop-and-Ask trigger.
+- **One-liner otherwise**: `Reasoning: <decision> — <why> (reversible: yes)`. Under safe-code, Steps 3c and 3f accept this compact form; their step-specific fields are the menu of what to *consider*, not mandatory output.
+- **Final summary** (safe-code Step 8): on light, fresh-setup, and routine-resume runs, omit banner lines whose value is `none`, `skipped: routine resume`, or `not needed`. Always keep the header, run, git/save/commits lines, and the task-list line.
 - **Task annotations** stay mandatory when code changed (safe-code's Atomic Commit Split depends on them); on runs that touch no file outside `.safe-code/` a bare `[x]` is fine — the split has nothing else to map. (A run that wrote a bridge or `.gitignore` is not docs-only: those form their own `chore:` commit and need annotations.)
 
 ## Task List Requirement

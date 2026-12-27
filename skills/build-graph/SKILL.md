@@ -1,6 +1,6 @@
 ---
 name: build-graph
-description: Build or update the codegraph code index for the current repository. Use before safe-code audits, refactors, reviews, debugging, or when the index may be stale.
+description: Build or update the codegraph code index for the current repository. Use before dead-code scans, refactors, reviews, debugging, or when the index may be stale.
 argument-hint: "[full]"
 ---
 

@@ -46,7 +46,7 @@ What it does, in the order you will notice it:
 - **Predicts, then compares.** Before running a check on changed code it writes down what the output will show. A different result, even a pass, means its picture of the code was wrong: it stops, finds the wrong belief, and writes the correction into the module note.
 - **Builds security in.** Safe defaults before code touches outside input, a Security axis in review, and an optional hand-over to Cloudflare's `security-audit` skill when you ask for a full audit.
 - **Talks like a person.** Every run opens with a plain summary in your language. Paths, commands, and numbers stay exact.
-- **Stays out of your way.** It never pushes, never reverts changes it did not make, and cleans up only when you ask (`--audit`), one verified slice at a time.
+- **Stays out of your way.** It never pushes, never reverts changes it did not make, and cleans up only when you ask, one verified slice at a time.
 
 <details>
 <summary><b>What a module note looks like</b> (from a test run on a small sample API)</summary>
@@ -101,10 +101,9 @@ Works with Codex, Claude Code, Cursor, Windsurf, and 40+ other agents that load 
 |---|---|
 | `/safe-code` | First run: set up the brain. Later: a light run that loads the brain, resumes saved work, and does what you ask |
 | `/safe-code --continue` | Resume saved unfinished work explicitly |
-| `/safe-code --audit` | Full hygiene pass: dead-code audit, agent config trust audit, refactor sweep |
 | `/safe-code --save` | Finalize docs, update the six session files, commit locally (never pushes) |
 
-Forgot `--continue`? `/safe-code` detects saved unfinished work and resumes anyway. Asking for a cleanup, a dead-code hunt, or a refactor sweep in any language ("clean up the repo", "find dead code") starts the same pass as `--audit`; a targeted ask ("fix this bug", "rename X") stays a light run. In a project that already has `.safe-code/`, a bare flag (`--save`, `--continue`, `--audit`) is enough.
+Forgot `--continue`? `/safe-code` detects saved unfinished work and resumes anyway. A dead-code scan, a removal, or a refactor starts only when you ask for it, in any language ("find dead code", "remove this old module", "rename X"). In a project that already has `.safe-code/`, a bare flag (`--save`, `--continue`) is enough.
 
 ---
 
@@ -118,9 +117,8 @@ you> /safe-code
 
 Ok so, your project now has a memory: any coding agent that opens it will read the same
 notes instead of starting from zero. I read your existing CLAUDE.md, .cursorrules and the
-last 200 commits, and changed none of them. I found 2 pieces of code nothing seems to use
-and removed nothing. One thing only you can answer: is the staging deploy target still in
-use? Next: type /safe-code --save to keep all of this.
+last 200 commits, and changed none of them. One thing only you can answer: is the staging
+deploy target still in use? Next: type /safe-code --save to keep all of this.
 
 Project root: my-app/  ·  safe-code folder: .safe-code/
 AGENTS.md: populated  ·  CLAUDE.md bridge: created
@@ -130,14 +128,13 @@ Imported: CLAUDE.md, .cursorrules, 3 ADRs linked (11 facts, 2 open questions)  �
 All paths inside project root. Proceeding.
 
 === safe-code v5.2.1 session complete ===
-Run: setup (adopt) · Coverage: ~85% · profile: Audit · mode: C
+Run: setup (adopt) · Coverage: ~85%
 Git: repo found | 214 commits | branch: main | Remote: none [Bucket C] | Save: local commit only; no push | Commits: pending — run /safe-code --save
 Graph: codegraph ready | files: 212 | nodes: 1840 | edges: 3105
 Brain: 186 lines (budget 300)
 Modules: 9 noted · 0 stale · 3 not read yet
 Unverified: none
 context_selftest: 9/10 pass · 0 weak · 1 open · 0 fail · 4 commands re-verified (read-only), 0 stale, 1 manual (2026-10-04)
-Flagged: 2 dead-code candidates (findings only; nothing removed on a first run)
 Task list: 12/12 · Parked: none · Abandoned: none · Requested: none declared · Out-of-scope touches: none
 Worth asking next: Is the staging deploy target still in use?
 Run /safe-code --save to commit and close this session.
@@ -152,7 +149,7 @@ Saved safe-code session found; resuming automatically. Say "fresh pass" to ignor
 Pending: add CSV export to the reports page | Next: add CSV export to the reports page
 
 === safe-code v5.2.1 session complete ===
-Run: light · profile: n/a · mode: n/a · hygiene pass skipped (light run; /safe-code --audit runs it)
+Run: light
 Git: repo found | 231 commits | branch: main | unpushed: 2 | Save: local commit only; no push | Commits: pending — run /safe-code --save
 Brain: 192 lines (budget 300) · Team: on (3 authors, 90d)
 Smoke: passed (npm test) · covers: 142 unit tests (known total 142) · env: repo root, node, exit 0
@@ -163,7 +160,7 @@ Task list: 5/5 · Out-of-scope touches: foreign: docs/notes.md (not this run's; 
 Run /safe-code --save to commit and close this session.
 ```
 
-An audit run adds the hygiene pass lines, for example `Removed: src/legacy/old-uploader.ts (restore pointer in the Graveyard)` and `Config audit: clean`.
+A removal you asked for gets its own line, for example `Removed: src/legacy/old-uploader.ts (restore pointer in the Graveyard)`.
 
 The first line of every session tells you whether the agent is working from the brain or improvising. Lines with nothing to report are left out of routine runs.
 
@@ -174,31 +171,23 @@ The first line of every session tells you whether the agent is working from the 
 ```mermaid
 flowchart TD
     run(["/safe-code"]) --> root["Find the project root<br/>move old safe-code layouts into .safe-code/"]
-    aud(["--audit"]) --> root
     root --> brain{"Brain exists?"}
     brain -- "no" --> kind{"Existing code or history?"}
     kind -- "no" --> fresh["Setup, fresh<br/>create AGENTS.md + .safe-code/<br/>build the code graph, fill context from repo evidence<br/>write module notes, then self-test it"]
     kind -- "yes" --> adopt["Setup, adopt<br/>same, plus import existing agent notes and git history<br/>originals never changed"]
-    fresh --> findings["Findings-only audit<br/>nothing removed on a first run"]
-    adopt --> findings
     brain -- "yes" --> load["Load the brain, check it against HEAD<br/>git state, commit identity, other sessions"]
-    load --> which{"--audit or a cleanup ask?"}
-    which -- "no" --> light["Light run (default)<br/>resume saved work or do your request"]
-    which -- "yes" --> audit["Audit run<br/>dead code, agent config trust, refactor sweep"]
-    audit --> plan{"Plan<br/>A auto / B ask / C plan only"}
-    plan -- "A, or B approved" --> remove["Remove one slice at a time, verify each<br/>restore pointer per removal"]
-    plan -- "C" --> banner
-    remove --> verify
+    load --> light["Light run (default)<br/>resume saved work or do your request"]
     light --> verify["Read before each edit: file, callers, tests<br/>review + smoke-verify when code changed<br/>draft doc updates"]
     verify --> banner
-    findings --> banner["Final banner<br/>re-measured counts, foreign changes, unpushed"]
+    fresh --> banner["Final banner<br/>re-measured counts, foreign changes, unpushed"]
+    adopt --> banner
     banner -. "when you are done" .-> save
 
     cont(["--continue"]) --> load
     save(["--save"]) --> sv["Apply drafts, update all six session files<br/>prune stale facts, re-stamp commands<br/>atomic local commits, never pushed"]
 ```
 
-- **Light by default.** Once a brain exists, `/safe-code` resumes and works on your request. Dead-code audits, the agent config trust audit, and refactor sweeps run only with `--audit` or a cleanup ask. Every safety rule applies in both.
+- **Light by default.** Once a brain exists, `/safe-code` resumes and works on your request. Dead-code scans, removals, and refactors run only when you ask for them. Every safety rule applies to every run.
 - **Every task carries its closing check** before work starts (`check: <command> · expect: <token>`) and closes on an observed effect, never on exit code 0. A task that turns out impossible is marked `[!] abandoned` with a reason, never dropped; one waiting on an approval the session cannot get (e.g. a cleanup plan in a headless run) is `[p] parked: needs approval` — still open, counted separately in the banner, and carried into the next session.
 - **Draft until save.** During work, durable doc changes are drafted under `SESSION.md ## Drafts`; `--save` applies them to `AGENTS.md`, `.safe-code/context/`, and all six session files, then runs a short retro into `BACKLOG.md`.
 - **Small prompt.** The entry context is read every session, resume files only when resuming, and the detailed procedures are loaded on demand when a step needs them.
@@ -225,7 +214,7 @@ A new project (empty or just started) gets a **fresh** setup. A project with rea
 - **Never reverts changes it did not make.** Unexplained changes in the working tree are labelled `foreign` in the banner and left alone; `--save` stages only paths this run touched.
 - **Never rewrites a shared checkout's history or state.** No `git stash`, `reset --hard`, or `checkout -- <file>` where another session may be working; old commits are read with `git show` or a temporary worktree inside the project.
 - **Never deletes without a way back.** Every removal gets an entry in the restore log (the Graveyard, in `.safe-code/safe-refactor-code.md`) with a restore pointer; untracked files get a dated backup before an in-place rewrite. Stale facts pruned from the brain move to `LOG.md`, never silently deleted.
-- **Never cleans up unasked.** Removals happen only in an audit run, one verified slice at a time, and never on a first run.
+- **Never cleans up unasked.** Removals happen only when you ask, one verified slice at a time, and never on a first run.
 - **Stays inside the project root.** Two exceptions, both granted by you: an append-only journal path you declare (Save Bridge), and — only after you say yes to the codegraph install question — wiring codegraph's MCP server into the agent running safe-code (never any other agent).
 - **Never installs tools or changes your global config on its own.** The optional codegraph graph builder is offered once; a yes installs the CLI, wires its MCP server into this agent only, and indexes the project; a no (or a headless run) prints the commands and runs none. Other fixes for your machine are printed, not run.
 - **Keeps secrets and outside content out of the brain.** Secrets, raw logs, and fetched web/API text never land in committed or auto-loaded files.
@@ -356,27 +345,20 @@ You normally call only `/safe-code`; it routes to these when needed.
 | `senior-dev` | Task lists, adversarial strategy, clean repo discipline | Yes |
 | `build-graph` | codegraph index build/sync when available | Yes |
 | `explore-codebase` | Repo orientation and facts | Yes |
-| `codebase-pruner` | Dead-code analysis and scoped cleanup | Setup and audit runs |
-| `safe-refactor-code` | Refactor with impact checks | Audit runs, or a refactor you ask for |
+| `codebase-pruner` | Dead-code analysis and scoped cleanup | When you ask for a dead-code scan or a removal |
+| `safe-refactor-code` | Refactor with impact checks | When you ask for a refactor |
 | `review-changes` | Separate-axis review: Standards (repo rules + code-smell baseline), Spec (missing / creep / wrong), and Security when the diff touches a trust boundary — never merged | After edits / risk |
 | `debug-issue` | Reproduce first, minimise, rank falsifiable hypotheses, probe, regression test at the right seam, clean up | On failures / bugs |
 
-## Run and execution modes
+## Run modes
 
 | Run mode | When | What runs |
 |---|---|---|
-| **setup-fresh** | No brain yet, new or nearly empty repo | Create and fill the brain, self-test it, then a findings-only audit |
+| **setup-fresh** | No brain yet, new or nearly empty repo | Create and fill the brain, then self-test it |
 | **setup-adopt** | No brain yet, existing project (20+ commits or 30+ source files) | The same, plus importing your existing agent notes and recent git history, without changing them |
-| **light** (default) | `/safe-code` or `--continue` on a project with a brain | Resume saved work or do your request; no audit, no sweep |
-| **audit** | `--audit`, or a cleanup / dead-code / refactor ask | Everything in light, plus the hygiene pass |
+| **light** (default) | `/safe-code` or `--continue` on a project with a brain | Resume saved work or do your request |
 
-Inside a setup or audit run, the execution mode decides what may change:
-
-| Mode | When | What happens |
-|---|---|---|
-| **A — Auto** | Git clean, high confidence, reversible | Runs the scoped plan |
-| **B — Ask** | Dirty worktree, borderline, broad scope | Shows the plan, waits |
-| **C — Plan only** | No rollback, orientation/audit, first run, or requested | Findings only |
+A removal you ask for runs on its own only when the evidence is strong, the files are clean in git, and a rollback exists. Otherwise safe-code shows the plan and waits for your yes.
 
 ---
 
@@ -415,7 +397,7 @@ Remove the skill, then whatever it wrote into your projects. Nothing here is req
 
 **v5.1** — the brain starts from the code graph, and nothing is guessed. When codegraph is installed, the first `/safe-code` on a project builds the graph before writing the brain (not installed -> it asks once, as before). Before any edit it reads the whole file, its callers, and its tests (Read-Before-Touch), and it keeps a deep note per module in `.safe-code/context/modules/` that is refreshed as the code changes. Security is built in: safe defaults before code touches a trust boundary, a Security axis in review, and a hand-over to Cloudflare's optional `security-audit` skill for a full audit when you ask for one. New Verify-First Rule: a claim an edit or your next step depends on must be checked in this session (code read, graph or search result seen, command run, official docs for anything outside the repo); what cannot be checked is reported as `unverified:` with how to check it, never filled in.
 
-**v5.0** — light by default, briefed at session start, ready for teams. `/safe-code` on a project with a brain now only resumes; the hygiene pass moved to `/safe-code --audit` (or a cleanup ask). The optional session hook briefs the agent at session start and reminds you only when work is unsaved. Team mode commits the shared brain and keeps each developer's session files local; monorepos get one root brain plus optional package `AGENTS.md` files. Commands in `AGENTS.md` carry `verified:` stamps, the brain has a line budget, and `AGENTS.md` is the only default root output. Adding safe-code to an existing project now imports your existing agent notes and recent git history, read-only, and suggests a `safe-code/adopt` branch for the first commit. Upgrading from 4.x: see [CHANGELOG.md](./CHANGELOG.md).
+**v5.0** — light by default, briefed at session start, ready for teams. `/safe-code` on a project with a brain now only resumes; cleanup never starts on its own. The optional session hook briefs the agent at session start and reminds you only when work is unsaved. Team mode commits the shared brain and keeps each developer's session files local; monorepos get one root brain plus optional package `AGENTS.md` files. Commands in `AGENTS.md` carry `verified:` stamps, the brain has a line budget, and `AGENTS.md` is the only default root output. Adding safe-code to an existing project now imports your existing agent notes and recent git history, read-only, and suggests a `safe-code/adopt` branch for the first commit. Upgrading from 4.x: see [CHANGELOG.md](./CHANGELOG.md).
 
 Full notes and older releases: [CHANGELOG.md](./CHANGELOG.md).
 

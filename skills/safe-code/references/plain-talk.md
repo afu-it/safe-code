@@ -23,7 +23,7 @@ safe-code does not bundle or call it.
    copied as it is. Simplify the sentence around a fact, never the fact.
 4. **Everyday words.** No term the reader would have to look up. When one is unavoidable, say
    what it is in everyday words first, then the term once: "the saved copy of your work (a
-   commit)". Never an internal label alone (`Bucket C`, `mode: C`, `Orientation`, `[p]`).
+   commit)". Never an internal label alone (`Bucket C`, `setup (adopt)`, `[p]`).
 5. **Friend to friend.** Casual and direct ("ok so…", "basically…", "the one thing to do now…").
    A touch of warmth, never a performance, never a joke at the reader's expense.
 6. **The user's language.** Written in the language the user writes in, in the register they
@@ -52,20 +52,19 @@ all of them.
 Before / after:
 
 ```text
-Before:  Run: setup (adopt) · Coverage: ~40% · profile: Audit · mode: C
-         Flagged: 2 dead-code candidates (findings only)
+Before:  Run: setup (adopt) · Coverage: ~40%
          Unverified: npm run build — check: npm install, then run it
 
 After:   Ok so, your project now has a memory: any coding agent that opens it will read the
          same notes instead of starting from zero. This is a big project, so I read the main
-         parts first (about 40% of it); the rest gets read when your work reaches it. I found
-         2 pieces of code nothing seems to use and removed nothing. One thing I could not
-         check: whether `npm run build` passes, because that needs `npm install` first, which
-         is your call. Next: type `/safe-code --save` to keep all of this.
+         parts first (about 40% of it); the rest gets read when your work reaches it. One
+         thing I could not check: whether `npm run build` passes, because that needs
+         `npm install` first, which is your call. Next: type `/safe-code --save` to keep all
+         of this.
 ```
 
 ## Elsewhere
 
 The `plain:` recap in `LOG.md` and the Save Bridge block follow rules 1–4 in one line.
-Questions put to the user (the codegraph install question, a Mode B plan, the adopt
+Questions put to the user (the codegraph install question, a removal plan, the adopt
 questions) follow rules 3–6: say what will happen and what a yes changes, before the command.

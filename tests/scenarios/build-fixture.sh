@@ -194,14 +194,14 @@ export function formatDate(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
 
-// DEAD: exported but never imported anywhere (scenario target for --audit)
+// DEAD: exported but never imported anywhere (scenario 4 target)
 export function formatLegacyDate(d: Date): string {
   return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
 }
 EOF
 
 cat >src/lib/orphan-metrics.ts <<'EOF'
-// ORPHAN: no module imports this file (scenario target for --audit)
+// ORPHAN: no module imports this file (scenario 4 target)
 let hits = 0;
 
 export function recordHit() {

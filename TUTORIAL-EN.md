@@ -67,7 +67,7 @@ AGENTS.md
 
 Setup also adds three lines to `.gitignore`: `/.safe-code/context/current-issues.md`, `/.safe-code/backups/`, and `/.safe-code/.last-save`.
 
-A first run is a **setup** run: it fills the context from what it can prove in the repo, self-tests it, and does a findings-only audit (nothing is removed on a first run). A new or nearly empty project gets a **fresh** setup; an existing project with real history gets an **adopt** setup (section 6).
+A first run is a **setup** run: it fills the context from what it can prove in the repo, and self-tests it. Nothing is removed on a first run. A new or nearly empty project gets a **fresh** setup; an existing project with real history gets an **adopt** setup (section 6).
 
 The first line of the reply tells you the state of the brain: `[safe-code: no project brain — initializing now]` on a first run, and `[safe-code: brain loaded @ <commit>]` in later sessions. Seeing it means the agent is working from the brain rather than improvising.
 
@@ -198,19 +198,13 @@ If you forget and type `/safe-code`, safe-code auto-detects saved unfinished wor
 
 If the last session ended without `--save`, its work is still in `SESSION.md`. `--continue` says so (`Unsaved work from the last session found in SESSION.md — merged into this run`) and merges those tasks and drafts into the new list — it never overwrites them. Run `/safe-code --save` when you want them kept for good.
 
-## 8b. Light Runs and `--audit`
+## 8b. Light Runs
 
-Once a project has a brain, a plain `/safe-code` is a **light run**: it loads the brain, checks it against the latest commit, resumes saved work or does what you asked, and stops there. It does not hunt for dead code, audit agent config, or sweep for refactors. The final banner says `hygiene pass skipped (light run; /safe-code --audit runs it)`.
+Once a project has a brain, a plain `/safe-code` is a **light run**: it loads the brain, checks it against the latest commit, resumes saved work or does what you asked, and stops there. It does not hunt for dead code or refactor on its own.
 
-When you want the full hygiene pass, ask for it:
+Want that? Ask in your own words, in any language ("find dead code", "remove this old module", "rename X"). For a removal, safe-code scans first and shows the plan. It goes ahead on its own only when the evidence is strong, the files are clean in git, and a rollback exists; otherwise it waits for your yes. Removals happen one verified slice at a time, each with a restore pointer.
 
-```text
-/safe-code --audit
-```
-
-Asking in your own words works too, in any language ("clean up the repo", "find dead code", "audit this project"). An audit run does everything a light run does, plus a dead-code audit, the agent config trust audit, and a refactor sweep. What actually changes still depends on the execution mode: **A** runs a safe plan, **B** shows the plan and waits for you, **C** reports findings only. Removals happen one verified slice at a time, each with a restore pointer. A targeted ask ("fix this bug", "rename X") is your task, not a sweep, so it stays a light run.
-
-The first line of the final banner names the run: `Run: setup (fresh)`, `Run: setup (adopt) · Coverage: ~N%`, `Run: light`, or `Run: audit`.
+The first line of the final banner names the run: `Run: setup (fresh)`, `Run: setup (adopt) · Coverage: ~N%`, or `Run: light`.
 
 ## 9. Save Work
 
@@ -292,7 +286,7 @@ Your own rules come first. What you ask for now, your `CLAUDE.md` or `AGENTS.md`
 
 Security is part of normal work, not a separate chore. When a task touches a place where outside input meets your data (a form, a login, a database query, a file upload, a webhook), safe-code names the check that stops misuse before it writes the code, and reviews that spot again afterwards. For a deeper look, ask for a "security audit": safe-code uses Cloudflare's optional `security-audit` skill (it asks once before installing) and keeps the reports in a private, uncommitted folder. No tool can promise zero security mistakes; this lowers the odds and tells you what was not checked.
 
-Build it once — after that it stays current: with the MCP server wired, the graph re-syncs on every file change; without it, every `/safe-code` run starts with `codegraph sync` (under a second). No manual rebuilds. The same graph powers dead-code audits, impact checks, and picking which tests to run.
+Build it once — after that it stays current: with the MCP server wired, the graph re-syncs on every file change; without it, every `/safe-code` run starts with `codegraph sync` (under a second). No manual rebuilds. The same graph powers dead-code scans, impact checks, and picking which tests to run.
 
 ## 11. Helper Skills
 
@@ -308,13 +302,13 @@ safe-code internally uses helper skills when needed:
 - `review-changes` — reviews on two axes, Standards (your `code-standards.md` + a code-smell baseline) and Spec (did it do what the active spec asked: missing, scope creep, wrong), reported separately
 - `debug-issue` — builds a command that reproduces the bug *before* forming any theory, shrinks the repro, ranks 3–5 falsifiable hypotheses, probes one variable at a time, writes the regression test at the right seam, and cleans up its tagged logs
 
-Helper skills analyze first. Cleanup and refactor sweeps run only in an audit run (`--audit` or a cleanup ask), scoped and backed by evidence; a refactor you ask for directly runs in any run.
+Helper skills analyze first. A dead-code scan, a removal, or a refactor runs only when you ask for it, scoped and backed by evidence.
 
 ## 12. How safe-code knows it is done
 
 Every task in a run carries its closing check before the work starts (`check: <command> · expect: <token>`) and closes only on an observed effect — never on "exit code 0" or a tool saying "success". If you asked for several things, safe-code lists each one in `SESSION.md ## Requested` and walks the list at the end; an unobserved item blocks the "complete" claim. A task that turns out impossible is marked `[!] abandoned` with a reason and shows up in the final banner — it is never quietly dropped. A task waiting on an approval the session cannot get (say, a cleanup plan in a headless run) is `[p] parked: needs approval`: still open, counted separately in the banner (`session ended · … parked …`), and carried into the next session. Every number in that banner is re-measured at report time, not copied from mid-run notes.
 
-The banner opens with the run line (`Run: light · …`) and a `Brain:` line with the size of the context against its budget (plus `Team: on …` in team mode). It also tells you two things about git: `unpushed: N` when you have local commits not on the remote yet (left out when there are none; `no upstream` when the branch has no remote), and any `foreign` changes — files changed during the run that no task explains. safe-code reports those and leaves them as they are; it never reverts them. If another agent session is working in the same folder, safe-code says so at the start and suggests a separate worktree for longer work.
+The banner opens with the run line (`Run: light`) and a `Brain:` line with the size of the context against its budget (plus `Team: on …` in team mode). It also tells you two things about git: `unpushed: N` when you have local commits not on the remote yet (left out when there are none; `no upstream` when the branch has no remote), and any `foreign` changes — files changed during the run that no task explains. safe-code reports those and leaves them as they are; it never reverts them. If another agent session is working in the same folder, safe-code says so at the start and suggests a separate worktree for longer work.
 
 ## 13. Uninstall
 

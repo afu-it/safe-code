@@ -2,15 +2,15 @@
 
 > Loaded on demand. These are concrete, end-to-end illustrations of what a good
 > `/safe-code` run looks like. Use them to match the *shape* of a run — the
-> reasoning blocks, the task-list discipline, the draft-until-save rule, and the
-> profile/mode decisions. They are examples, not templates to copy verbatim.
+> reasoning blocks, the task-list discipline, and the draft-until-save rule. They
+> are examples, not templates to copy verbatim.
 
 Each example shows the kind of output and file state a correct run produces. Real
 runs vary with the repo, but the discipline shown here should not.
 
 ---
 
-## Example 1 — Orientation profile (fresh/empty repo)
+## Example 1 — Fresh setup (new or empty repo)
 
 **Situation:** new repo, no commits, thin or missing `AGENTS.md`, no `.safe-code/`.
 
@@ -18,12 +18,11 @@ runs vary with the repo, but the discipline shown here should not.
 
 ```
 Reasoning:
-  AGENTS.md: missing
-  Rollback: no (0 commits)
-  Worktree: untracked-heavy
-  User intent: orientation
-  Profile: Orientation
-  Why: nothing to clean yet; establish the project brain first
+  Git state: 0 commits, untracked-heavy
+  Remote: none (Bucket C)
+  Rollback: no
+  Decision: plan only; no code changes
+  Why: nothing to roll back to; establish the project brain first
 ```
 
 What the run does:
@@ -38,9 +37,7 @@ What the run does:
   `architecture` + Navigation map, `code-standards`, `progress-tracker`), and drafts
   everything else in `SESSION.md`.
 - Puts anything unverifiable into `progress-tracker.md` Open Questions.
-- Being a setup run, still runs the findings-only dead-code scan (Step 4) and config
-  trust audit (Step 4b): candidates are reported, nothing is removed.
-- Removes/refactors nothing. Execution mode is **C — Plan only**.
+- Removes/refactors nothing.
 
 Good `SESSION.md` task list at this point:
 
@@ -58,98 +55,7 @@ is `[~]`; nothing is marked done speculatively.
 
 ---
 
-## Example 2 — Audit profile (risky/dirty repo)
-
-**Situation:** repo has code and commits, but the worktree is dirty or there is no
-clean rollback path, and the user asked to "check for dead code."
-
-**Correct behavior:** scan and flag, change nothing.
-
-```
-Reasoning:
-  AGENTS.md: reconciled
-  Rollback: no (worktree dirty, uncommitted changes present)
-  Worktree: dirty
-  User intent: audit
-  Profile: Audit
-  Why: no clean rollback, so flag candidates instead of deleting
-```
-
-Sample audit output (from `$codebase-pruner` in Audit mode):
-
-```
-Entrypoints mapped: 6
-Files scanned: 142
-
-Dead code inventory:
-[HIGH] Orphaned module: src/legacy/old-uploader.ts - no live imports or config refs
-[HIGH] Dead function: src/utils/format.ts:legacyDate - 0 callers
-[MEDIUM] Suspected dead: src/handlers/webhook-v1.ts:handle - dynamic dispatch risk
-[LOW] Stale env var: OLD_S3_BUCKET - not read in scanned files
-
-Total confirmed dead: 2 | suspected: 1 | low: 1
-Recommended next step: commit current work, then Dry-Run
-```
-
-What the run does:
-
-- Drafts the inventory into `SESSION.md` for `safe-refactor-code.md`.
-- Deletes nothing — execution mode stays **C**.
-- Tells the user the blocker (dirty worktree / no rollback) and the safe next step.
-
-The discipline: a MEDIUM candidate with dynamic-dispatch risk is **flagged, never
-auto-promoted**, because it fails the auto-promotion test (not provably dead).
-
----
-
-## Example 3 — Cleanup profile (clean repo, slice-by-slice)
-
-**Situation:** the user ran `/safe-code --audit` (or asked to "clean up the repo"), so this is
-an **audit run**; git is clean, commits exist (rollback available), `AGENTS.md` was
-reconciled in an earlier run, and there are HIGH-confidence dead-code candidates. A plain
-`/safe-code` on this repo would be a light run and never reach this step.
-
-**Correct behavior:** execute one reversible slice at a time, verify each.
-
-```
-Reasoning:
-  AGENTS.md: unchanged
-  Rollback: yes
-  Worktree: clean
-  High candidates: 2
-  Pre-Plan flags: none
-  Decision: A
-  Why: clean tree + rollback + all High + no surprises -> auto-execute
-```
-
-Execution plan printed before starting:
-
-```
-Slice 1: src/utils/format.ts:legacyDate
-  action: delete
-  verify: rg "legacyDate" src -> expect: zero results, then `npm run lint`
-
-Slice 2: src/legacy/old-uploader.ts
-  action: delete
-  verify: import scan + `npm test` -> expect: tests pass
-```
-
-Slice-by-slice execution (never batched):
-
-```
-Slice 1 complete: removed legacyDate from src/utils/format.ts
-  verify: rg clean, lint passed
-Slice 2 complete: removed src/legacy/old-uploader.ts
-  verify: import scan clean, 142 tests passed
-```
-
-The discipline: if Slice 1's verification had failed, the run rolls back **only
-that slice**, marks the task `[~]`, records the failure, and routes to
-`$debug-issue` — it does not proceed to Slice 2.
-
----
-
-## Example 4 — `/safe-code --save` (finalize + local commit)
+## Example 2 — `/safe-code --save` (finalize + local commit)
 
 **Situation:** work is done for the session; time to persist and close.
 
@@ -190,7 +96,7 @@ Sample close-out:
 
 ```
 === safe-code v5.2.1 session complete ===
-Run: audit · profile: Cleanup · mode: A
+Run: light
 Save: local commits only; no push
 Brain: 214 lines (budget 300)
 Commits: 2 atomic — refactor: remove dead legacyDate + old-uploader · docs: sync .safe-code session files
@@ -216,13 +122,13 @@ it > Saved safe-code session found; resuming automatically.
 
 ---
 
-## Example 5 — Light resume (`/safe-code` on a project with a brain)
+## Example 3 — Light resume (`/safe-code` on a project with a brain)
 
 **Situation:** the brain exists, the last save left `status: saved` with one pending item, and
-the user types `/safe-code` with no sweep asked.
+the user types `/safe-code`.
 
-**Correct behavior:** a **light run** — resume and do the work; no dead-code audit, config
-audit, or refactor sweep.
+**Correct behavior:** a **light run** — resume and do the work; no dead-code scan, refactor,
+or removal nobody asked for.
 
 What the run does:
 
@@ -235,14 +141,14 @@ What the run does:
 
 ```
 === safe-code v5.2.1 session complete ===
-Run: light · profile: n/a · mode: n/a   (hygiene pass skipped (light run; /safe-code --audit runs it))
+Run: light
 Git: repo found | Remote: <URL> [Bucket A] | Save: local commit only; no push | Commits: pending — run /safe-code --save
 Brain: 214 lines (budget 300)
 Task list: 6/7 · Parked: none · Abandoned: none · Requested: 1/1 · Out-of-scope touches: none
 Run /safe-code --save to commit and close this session.
 ```
 
-The discipline: a light run skips the sweep, never the safety rules — git state, other
+The discipline: a light run skips setup, never the safety rules — git state, other
 sessions, the identity guard before a commit, and verification of the user's work all run.
 
 ---
@@ -250,7 +156,7 @@ sessions, the identity guard before a commit, and verification of the user's wor
 ## Anti-patterns (do NOT do these)
 
 - Marking a task `[x]` before its verification ran. Done means *verified*.
-- Auto-promoting a MEDIUM candidate that has dynamic-dispatch/reflection risk.
+- Deleting a MEDIUM candidate (dynamic-dispatch/reflection risk) without explicit approval.
 - Deleting code with no rollback path (no git, or dirty tree) without approval.
 - Writing real content into `.safe-code/context/*.md` mid-session instead of
   drafting in `SESSION.md` and applying on `--save` (exception: First-Run

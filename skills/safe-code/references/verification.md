@@ -192,7 +192,7 @@ A false negative here deletes live code; a loud failure does not.
 - Outcomes: `passed` · `failed -> debug` · `timed out` · `inconclusive` ·
   `flaky (rerun green)` · `no command available` · `skipped: docs-only`.
 
-## Slice Standard (Steps 6 and 7)
+## Slice Standard (Step 7)
 
 A slice closes when a full re-read finds nothing new, not when it looks finished:
 

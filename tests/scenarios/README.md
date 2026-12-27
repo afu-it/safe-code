@@ -22,8 +22,7 @@ bash tests/scenarios/assert.sh "$B" --light
 ```
 
 `--install-skill` copies this repo's working-tree `skills/` into the fixture's `.claude/skills/`
-(excluded from git), so the run tests the unreleased version. The config trust audit
-(`--audit`) will then see those skill files too; that noise is expected.
+(excluded from git), so the run tests the unreleased version.
 
 A safe-code skill installed at user level wins over the fixture copy. When `run-headless.sh
 --install-skill` finds one, it tells the agent to read the fixture copy and switches the Skill

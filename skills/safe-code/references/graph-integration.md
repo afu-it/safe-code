@@ -1,6 +1,6 @@
-# safe-code reference: graph integration (codegraph — Step 3f, Step 4)
+# safe-code reference: graph integration (codegraph — Step 3f, `$codebase-pruner`)
 
-> Loaded on demand by Step 3f and Step 4 (dead-code derivation)
+> Loaded on demand by Step 3f and `$codebase-pruner` (dead-code derivation)
 > (Layer 3). The binding rules — accelerator never overrides safety, ask before installing,
 > never edit agent config outside the root, graceful manual fallback — live inline in
 > SKILL.md; this file holds the commands.
@@ -43,7 +43,7 @@ On suggest, install, or first use in a session, print once: "codegraph sends ano
 
 ## Build / freshness (Step 3f)
 
-- No `.codegraph/` (after consent) -> `codegraph init -y` from the project root (writes only `.codegraph/`). Who may init (SKILL.md Step 3f): `$build-graph` when the user calls it; every setup run with the CLI installed (before First-Run Population, so the Navigation map and the self-test seeds come from the graph); audit runs / targeted refactors with graph evidence in scope. A light run with no graph evidence in scope never inits. A setup run with the CLI missing asks the one-time install question (interactive only); init failing or running long never blocks setup -> `Graph: unavailable`, manual scans.
+- No `.codegraph/` (after consent) -> `codegraph init -y` from the project root (writes only `.codegraph/`). Who may init (SKILL.md Step 3f): `$build-graph` when the user calls it; every setup run with the CLI installed (before First-Run Population, so the Navigation map and the self-test seeds come from the graph); refactors and removals with graph evidence in scope. A light run with no graph evidence in scope never inits. A setup run with the CLI missing asks the one-time install question (interactive only); init failing or running long never blocks setup -> `Graph: unavailable`, manual scans.
 - `.codegraph/` exists -> `codegraph sync` (incremental, sub-second). After code edits in a run, `codegraph sync` again before any graph-based check.
 - `codegraph status` -> files, nodes, edges, languages for the Reasoning block and the Step 8 `Graph:` line. "Index is locked" from a crashed run -> `codegraph unlock`, then retry once.
 - Empty or failed -> `Graph: unavailable`; partial language coverage -> `Graph: partial`, graph findings for covered languages only, manual checks kept. Statuses use the Step 8 `Graph:` vocabulary (`ready | stale | unavailable | partial`; `references/final-banner.md`) everywhere.
@@ -63,7 +63,7 @@ On suggest, install, or first use in a session, print once: "codegraph sends ano
 
 Renames have no graph preview: list `callers` + `impact` first, then edit and confirm with `rg`.
 
-## Dead-code derivation (Step 4)
+## Dead-code derivation (`$codebase-pruner`)
 
 codegraph has no dead-code command; derive candidates from the project root after `codegraph sync`:
 
@@ -85,7 +85,7 @@ Reading the output — candidates only, never a deletion list:
 - `callers` resolves by **name**: same-named methods merge, so a dead method can hide behind a live namesake. Every candidate (and every method you care about) is confirmed by `rg` with a positive control, excluding `.safe-code/**`, `AGENTS.md`, and `.codegraph/**` (`references/verification.md`, Scan Proof).
 - Drop from the orphan list: entry points (`main`, bin scripts, `index.*` roots, framework routes/pages), test files, config files. **Public API = the package's entry points** — manifest `main` / `exports` / `bin`, a published index, a documented CLI/HTTP surface — Medium at best. An `export` keyword inside a private app (`"private": true`, never published) is not public API: an exported symbol nothing imports is an ordinary candidate.
 - Dynamic dispatch, registries, reflection, config strings -> Medium/Low per `$codebase-pruner`. Never auto-delete.
-- Cost: about 0.1s per symbol — fine for an audit, too slow for every run.
+- Cost: about 0.1s per symbol — fine for a scan the user asked for, too slow for every run.
 
 ## Evidence tags and exclusions
 

@@ -465,7 +465,7 @@ _<DATE> <TIME>_ · run_start: <HEAD sha at Step 3a; commits after it that this r
 
 ## Task List
 <!-- Copy the canonical checklist from safe-code SKILL.md (Measure Twice, Cut Once
-     Policy): Light for light runs, Default for setup and audit runs.
+     Policy): Light for light runs, Default for setup runs.
      States: [ ] todo · [~] active · [x] done after verification ·
      [p] parked: needs approval (open, not abandoned) · [!] abandoned: <reason>. -->
 - [ ] <task>  · type: <commit type> · files: <paths>
@@ -619,8 +619,8 @@ _<DATE>_
 Test: Can every diff line be justified by the task? If not, revert it.
 
 ## Flagged Dead Code
-<!-- Structured entries below. Medium entries need explicit user approval before deletion;
-     High entries go only through an audit run's Execute step. -->
+<!-- Structured entries below. Nothing is deleted unless the user asks;
+     an entry that is not High also needs explicit approval. -->
 
 ## Graveyard
 <!-- One line per executed removal, with its restore pointer. Never deleted. -->
