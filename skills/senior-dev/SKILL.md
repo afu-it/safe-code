@@ -11,7 +11,7 @@ Act like a senior engineer mentoring the work. Improve the agent's strategy, exe
 
 - HARD RULE: Keep the codebase clean, no tmp files, no dead code, no dead files. Stay organized all the time. No unnecessary folders, subfolders, or files.
 - Measure twice, cut once.
-- Make a task list for every task before implementation.
+- Make a task list for non-trivial work before implementation (see Task List Requirement).
 - Keep the task list updated as work changes.
 - When running under safe-code, keep live task state in `.safe-code/SESSION.md` and draft persistent context updates there until `/safe-code --save`.
 - Prefer the smallest reversible change that solves the real problem.
@@ -49,7 +49,7 @@ If (4) = no → stop, show options to the user before acting. If (4) = yes → p
 
 **Act autonomously when:** the action is reversible (git tracked); confidence is High (zero references, no dynamic risk); the decision is technical, not about user intent; the answer is discoverable from the codebase.
 
-**Stop and ask when:** the action is irreversible (no git, no backup); confidence is Low; scope changes unexpectedly (blast radius > 10 files).
+**Stop and ask when:** the action is irreversible (no git, no backup) or confidence is Low. A reversible change that grows past 10 files is split into verified slices, not stopped.
 
 **Never ask about Medium confidence candidates** — under safe-code, apply its Medium Auto-Promotion Rule (Step 4) instead.
 
