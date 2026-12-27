@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Deterministic fixture tests for the scripts shipped with the skill:
-#   skills/safe-code/scripts/{check.sh,migrate.sh,save-reminder.sh}
+#   skills/safe-code/scripts/{check.sh,migrate.sh,save-reminder.sh,save.sh}
 # plus the root shims in scripts/.
 #
 # - bash 3.2 compatible (macOS /bin/bash) and Linux bash; no network
@@ -709,6 +709,8 @@ touch app.txt .safe-code/ACTIVE.md
 BEFORE="$(sha .git/index)"
 hook
 t "hook: .git/index left unchanged" same "$(sha .git/index)" "$BEFORE"
+
+. "$REPO/tests/scripts/save.sh"
 
 # =============================================================================
 section "tracker and session brief consistency"
