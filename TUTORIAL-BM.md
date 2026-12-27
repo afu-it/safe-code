@@ -220,7 +220,7 @@ Six-File Save Rule: setiap `/safe-code --save` update semua enam fail session da
 
 Save juga jaga brain supaya tak membengkak. Fail context ada bajet lebih kurang 300 baris semuanya (`AGENTS.md` lebih kurang 120): fakta yang dah basi atau diganti dengan entry lebih baru dipindah ke sejarah `LOG.md`, satu baris setiap satu, tak pernah dipadam senyap. Banner tunjuk `Brain: N lines (budget 300)`. Command yang jalan hijau dalam session ni dapat cop `verified:` baru dalam `AGENTS.md`.
 
-Setiap commit yang safe-code buat diakhiri dengan trailer `Safe-Code: <version>`. Itu cara run seterusnya bezakan commit safe-code sendiri daripada kerja baru bila ia semak sama ada brain dah lari.
+Setiap commit yang safe-code buat diakhiri dengan trailer `Safe-Code: <version>`. Jadi senang nak cari commit tu dalam history.
 
 Save cuma commit fail yang disentuh oleh session ni. Kalau ada benda lain berubah dalam working tree anda (agent lain, terminal lain, atau anda sendiri), safe-code senaraikan ia sebagai `foreign` dan biarkan — ia tak pernah revert atau commit perubahan yang bukan dia buat.
 
@@ -236,7 +236,7 @@ Ada jurnal peribadi di luar repo? Letak path penuhnya dalam `.safe-code/context/
 
 Lupa `--save` ialah satu-satunya kegagalan sebenar, dan chat baru tak patut mula macam orang buta. safe-code bekalkan satu hook pilihan untuk Claude Code yang jalan bila session bermula:
 
-- **Brief:** ia bagi agent satu brief pendek (paling banyak 15 baris): projek ni apa, langkah seterusnya dari session lepas, soalan terbuka, dan amaran kalau brain dah lapuk. Agent terus faham keadaan sebelum baca apa-apa. Brief ni baca beberapa baris tu je, tak pernah baca `current-issues.md` atau isi draf.
+- **Brief:** ia bagi agent satu brief pendek (paling banyak 15 baris): projek ni apa, langkah seterusnya dari session lepas, soalan terbuka, dan baris nota yang sebut fail atau folder yang dah hilang sejak save terakhir. Commit baru semata-mata tak keluarkan amaran. Agent terus faham keadaan sebelum baca apa-apa. Brief ni tak pernah baca `current-issues.md` atau isi draf.
 - **Peringatan save:** bila session sebelum ni tinggalkan kerja `.safe-code/` yang belum disave, anda nampak satu baris mesej suruh run `/safe-code --save`. Kalau tak ada apa-apa, tiada mesej.
 
 Tak pernah commit, tak pernah sekat, dan tak buat panggilan rangkaian. `/safe-code` akan tawar untuk pasang hook ni setiap kali run bawah Claude Code sampai anda kata ya atau tak. Kalau ya, ia ditulis dalam `.claude/settings.local.json` untuk projek ni (tak di-commit). Kalau anda dah guna hook global, bagitahu je dan safe-code berhenti tawar. Kalau skill tu duduk di tempat lain selain folder biasa, tawaran tu guna path tempat skill itu di-load. Nak guna untuk semua projek? Pasang sendiri sekali (pemasangan global):

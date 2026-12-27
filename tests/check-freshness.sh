@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# check.sh's tracker lines: the state of the save stamp, wrong notes, and uncommitted work.
 set -eu
 check="$(cd "$(dirname "$0")/.." && pwd)/skills/safe-code/scripts/check.sh"
 tmp=$(mktemp -d)
@@ -24,31 +25,46 @@ git commit --allow-empty -qm initial
 stamp=$(git rev-parse --short HEAD)
 echo "last_synced_commit: $stamp" > "$tracker"
 expect aligned
-git commit --allow-empty -qm changed
-expect review
+
+# Only commits that touch the project count, whatever their message says.
+git add "$tracker"
+git commit -qm 'docs: notes'
+expect aligned
+echo code > app
+git add app
+git commit -qm 'feat: app' -m 'Safe-Code: 5.1.2'
+expect '1 commit(s) outside .safe-code/ since the last save'
+[[ "$output" != *'[warn] tracker'* ]]
+echo 'ok ordinary commits are not a warning'
+
 echo 'last_synced_commit: --all' > "$tracker"
 expect invalid
+echo "last_synced_commit: $stamp" > "$tracker"
 echo "last_synced_commit: $stamp" >> "$tracker"
 expect invalid
 mv "$tracker" old
 ln -s ../../old "$tracker"
 expect unsafe
-rm "$tracker"
-echo "last_synced_commit: $stamp" > "$tracker"
-git checkout -q --detach "$stamp"
-git commit --allow-empty -qm save -m 'Safe-Code: 5.1.2'
-expect save-only
-git commit --allow-empty -qm 'Safe-Code: 5.1.2' -m 'ordinary change'
-expect review
-ahead=$(git rev-parse HEAD)
-git checkout -q --detach "$stamp"
-echo "last_synced_commit: $ahead" > "$tracker"
-expect non-ancestor
-git commit --allow-empty -qm divergent
-expect non-ancestor
+rm "$tracker" old
 echo 'last_synced_commit: deadbeefdeadbeef' > "$tracker"
 expect unknown
-echo "last_synced_commit: $stamp" > "$tracker"
+
+# A wrong note is a warning that names it, in check.sh as in the session brief.
+echo "last_synced_commit: $(git rev-parse HEAD)" > "$tracker"
+echo '- entry point: app/ and ./app.' > .safe-code/context/architecture.md
+echo plain > keep.txt
+printf -- '- read keep.txt first\n' > .safe-code/context/code-standards.md
+git add keep.txt
+git commit -qm keep
+echo "last_synced_commit: $(git rev-parse HEAD)" > "$tracker"
+git rm -q keep.txt
+git commit -qm gone
+output=$(bash "$check" .)
+[[ "$output" == *'[warn] .safe-code/context/code-standards.md:1 names keep.txt, which is gone since the last save'* ]]
+brief=$(bash "$(dirname "$check")/save-reminder.sh" --plain . </dev/null)
+[[ "$brief" == *'Likely wrong: .safe-code/context/code-standards.md:1 names keep.txt'* ]]
+echo 'ok check and brief name the same note'
+
 mkdir -p .safe-code/security
 echo fixture > .safe-code/security/demo.md
 git add -f .safe-code/security/demo.md
@@ -56,74 +72,28 @@ rc=0
 bash "$check" . >/dev/null || rc=$?
 test "$rc" = 1
 echo "ok existing hard failure"
-
-# A session brief should agree with check.sh even when history is ambiguous.
-hook="$(dirname "$check")/save-reminder.sh"
-brief_has() {
-    reply=$(printf '{"hook_event_name":"SessionStart"}\n' | bash "$hook" --plain .)
-    case "$reply" in
-        *"$1"*) echo "ok brief $1";;
-        *) echo "missing brief $1"; exit 1;;
-    esac
-}
-echo "last_synced_commit: $ahead" > "$tracker"
-brief_has 'non-ancestor'
-echo "last_synced_commit: $stamp" >> "$tracker"
-brief_has 'not a commit hash'
-git checkout -q --detach "$stamp"
-echo "last_synced_commit: $stamp" > "$tracker"
-git commit --allow-empty -qm 'Safe-Code: 5.1.3' -m 'ordinary change'
-brief_has 'STALE - 1 commit'
-git checkout -q --detach "$stamp"
-git commit --allow-empty -qm save -m 'Safe-Code: 5.0'
-expect save-only
-rm "$tracker"
-ln -s ../../old "$tracker"
-brief_has 'unsafe'
-rm "$tracker"
-echo "last_synced_commit: $stamp" > "$tracker"
-tree=$(git rev-parse 'HEAD^{tree}')
-parent=$(git rev-parse HEAD)
-for ((i=1; i<200; i++)); do
-    parent=$(git commit-tree "$tree" -p "$parent" -m save -m 'Safe-Code: 5.1.4')
-done
-git update-ref HEAD "$parent"
-expect save-only
-git commit --allow-empty -qm save -m 'Safe-Code: 5.1.4'
-expect review
-brief_has 'over 200 commits'
-
-# A legitimate trailer can accompany a code commit. A later revert must
-# not hide that transition, while a notes-only save stays quiet.
-git checkout -q --detach "$stamp"
-echo note > .safe-code/note
-git add .safe-code/note
-git commit -qm notes -m 'Safe-Code: 5.1.5'
-expect save-only
-echo code > app
-git add app
-git commit -qm code -m 'Safe-Code: 5.1.5'
-expect 'review project changes'
-brief_has 'review project changes'
-git rm -q app
-git commit -qm revert -m 'Safe-Code: 5.1.5'
-expect 'review project changes'
-
-rm old
 git reset -q HEAD -- .safe-code/security/demo.md
+
 helper="$(dirname "$check")/tracker-status.sh"
 workspace() { bash "$helper" . --workspace; }
+check_has() {
+    output=$(bash "$check" .)
+    case "$output" in
+        *"$1"*) echo "ok check $1";;
+        *) echo "missing in check: $1"; exit 1;;
+    esac
+}
 test -z "$(workspace)"
 git checkout -qb first
 echo 'last_synced_branch: first' >> "$tracker"
 test -z "$(workspace)"
 git checkout -qb second
-brief_has 'Branch differs'
+check_has 'Branch differs'
 git checkout -q --detach HEAD
-brief_has 'Branch detached'
+check_has 'Branch detached'
 git checkout -q first
 echo 'last_synced_branch: first' >> "$tracker"
-brief_has 'Branch marker invalid'
+check_has 'Branch marker invalid'
 echo "last_synced_commit: $stamp" > "$tracker"
 echo ignored >> .git/info/exclude
 touch ignored
@@ -132,7 +102,5 @@ git add staged
 echo two >> staged
 touch $'private-name\nmore'
 test "$(workspace)" = 'Working tree: 1 staged, 1 unstaged, 1 untracked'
-brief_has '1 staged, 1 unstaged, 1 untracked'
-output=$(bash "$check" .)
-[[ "$output" == *'1 staged, 1 unstaged, 1 untracked'* ]]
+check_has '1 staged, 1 unstaged, 1 untracked'
 echo 'ok workspace counts and ignored paths'

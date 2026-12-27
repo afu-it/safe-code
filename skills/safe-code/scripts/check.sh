@@ -137,18 +137,18 @@ else
 fi
 echo
 
-case "$(bash "$SCRIPT_DIR/tracker-status.sh" . 2>/dev/null)" in
-	aligned) pass "tracker: aligned at HEAD" ;;
-    project-change) warn "tracker: review project changes in tagged saves" ;;
-	save-only) info "tracker: save-only commits since last sync (verify working files)" ;;
+STAMP_STATE="$(bash "$SCRIPT_DIR/tracker-status.sh" . 2>/dev/null)"
+case "$STAMP_STATE" in
+	aligned) pass "tracker: aligned (no project commit since the last save)" ;;
+	behind\ *) info "tracker: ${STAMP_STATE#behind } commit(s) outside .safe-code/ since the last save" ;;
 	unstamped) info "tracker: unstamped" ;;
 	unsafe) warn "tracker: unsafe path" ;;
 	invalid) warn "tracker: invalid commit marker" ;;
-	non-ancestor) warn "tracker: non-ancestor or incomplete history (verify the checkout)" ;;
-	limit) warn "tracker: review history longer than 200 commits" ;;
-	review\ *) warn "tracker: review changes since last save" ;;
 	*) warn "tracker: unknown (cannot verify commit locally)" ;;
 esac
+while IFS= read -r line; do
+	[ -z "$line" ] || warn "$line"
+done < <(bash "$SCRIPT_DIR/tracker-status.sh" . --stale 2>/dev/null)
 
 if is_git; then
     workspace=$(bash "$SCRIPT_DIR/tracker-status.sh" . --workspace 2>/dev/null) || workspace="Working tree unknown."

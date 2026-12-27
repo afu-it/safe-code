@@ -316,13 +316,9 @@ A checkpoint = update `SESSION.md` now (task states, drafts, current slice) so a
 
 ## Context Freshness Check
 
-`--save` writes `last_synced_commit` and `context_synced_at` to `progress-tracker.md`. On `/safe-code` and `--continue`, run the bundled `scripts/check.sh`. Verify working files separately.
+On `/safe-code` and `--continue`, run the bundled `scripts/check.sh`. It names each note line whose path is gone since the last save: correct that line (draft until save). It also counts the project commits since then. No stamp -> populate empty files and review existing ones.
 
-- Missing stamp? Populate empty files and review existing ones.
-- Accept HEAD or an ancestor followed by at most 200 commits, each with a versioned Safe-Code trailer.
-- Otherwise check signal files across the verified range or inspect current files if history is uncertain. Draft corrections until save. Preserve rationales, lessons, BACKLOG and Open Questions.
-
-> **Layer 3 Trigger:** On drift (stamp != `HEAD`), read `references/source-of-truth.md` (Context Freshness Procedure).
+> **Layer 3 Trigger:** When it counts any commit, read `references/source-of-truth.md` (Context Freshness Procedure).
 
 ## Context Self-Test
 
