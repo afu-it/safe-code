@@ -162,12 +162,10 @@ if [ -d .safe-code ]; then
 	for f in ACTIVE SESSION LOG BACKLOG MEMORY safe-refactor-code; do
 		[ -f ".safe-code/$f.md" ] && pass ".safe-code/$f.md" || warn ".safe-code/$f.md missing"
 	done
-	# stale SESSION.md: working memory is meant to be wiped on --save.
-	if [ -f .safe-code/SESSION.md ]; then
-		if find .safe-code/SESSION.md -mtime +7 >/dev/null 2>&1 &&
-			[ -n "$(find .safe-code/SESSION.md -mtime +7 2>/dev/null)" ]; then
-			warn ".safe-code/SESSION.md not touched in 7+ days (stale? run /safe-code --save)"
-		fi
+	# old unsaved work only: a saved project that sits idle has nothing to save
+	if [ -n "$(find .safe-code/SESSION.md -mtime +7 2>/dev/null)" ] &&
+		grep -qE '^[[:space:]]*-[[:space:]]*\[~\]' .safe-code/SESSION.md; then
+		warn ".safe-code/SESSION.md not touched in 7+ days and holds an open [~] task (run /safe-code --continue or --save)"
 	fi
 else
 	warn ".safe-code/ missing (run /safe-code to scaffold)"
@@ -226,18 +224,18 @@ echo
 # ---- 4. current-issues.md must stay local (HARD) ----------------------------
 echo "current-issues.md (local-only, gitignored)"
 HARD=$((HARD + 1))
-if [ -f .safe-code/context/current-issues.md ]; then
-	if git_tracked .safe-code/context/current-issues.md; then
-		fail ".safe-code/context/current-issues.md is COMMITTED to git — it may contain secrets/logs. Run: git rm --cached .safe-code/context/current-issues.md"
-	else
-		pass ".safe-code/context/current-issues.md present and not tracked"
-	fi
+ISSUES=.safe-code/context/current-issues.md
+# ask git, not the disk: a file deleted locally is still published while tracked
+if git_tracked "$ISSUES"; then
+	fail "$ISSUES is COMMITTED to git — it may contain secrets/logs. Run: git rm --cached $ISSUES"
+elif [ -f "$ISSUES" ]; then
+	pass "$ISSUES present and not tracked"
 fi
-if [ -f .gitignore ] && grep -qE '(^|/)\.safe-code/context/current-issues\.md' .gitignore; then
-	pass ".gitignore covers .safe-code/context/current-issues.md"
-else
-	if [ -f .safe-code/context/current-issues.md ] || [ -d .safe-code/context ]; then
-		warn "add '/.safe-code/context/current-issues.md' to .gitignore"
+if is_git && [ -d .safe-code/context ]; then
+	if git check-ignore -q --no-index "$ISSUES" 2>/dev/null; then
+		pass ".gitignore covers $ISSUES"
+	else
+		warn "add '/$ISSUES' to .gitignore"
 	fi
 fi
 # security audit reports must stay local (HARD) — they can describe unfixed holes
@@ -246,7 +244,7 @@ if is_git && [ -n "$(git ls-files .safe-code/security 2>/dev/null | head -n 1)" 
 	fail ".safe-code/security/ is COMMITTED to git — audit reports may describe unfixed vulnerabilities. Run: git rm -r --cached .safe-code/security"
 else
 	[ -d .safe-code/security ] && pass ".safe-code/security/ present and not tracked"
-	if [ -d .safe-code/security ] && ! { [ -f .gitignore ] && grep -qE '(^|/)\.safe-code/security/?' .gitignore; }; then
+	if [ -d .safe-code/security ] && is_git && ! git check-ignore -q .safe-code/security/ 2>/dev/null; then
 		warn "add '/.safe-code/security/' to .gitignore"
 	fi
 fi
@@ -358,8 +356,8 @@ if [ -f AGENTS.md ]; then
 fi
 if [ -f .safe-code/LOG.md ]; then
 	lines=$(wc -l <.safe-code/LOG.md | tr -d ' ')
-	if [ "$lines" -gt 300 ]; then
-		warn ".safe-code/LOG.md is $lines lines (>300) — LOG Trim Rule should compress on next --save"
+	if [ "$lines" -gt 200 ]; then
+		warn ".safe-code/LOG.md is $lines lines (>200) — LOG Trim Rule should compress on next --save"
 		BLOAT=1
 	fi
 fi
@@ -514,8 +512,13 @@ fi
 
 # ---- 5. light hygiene scan --------------------------------------------------
 echo "Hygiene"
-tmp_hits="$(find . -path ./.git -prune -o \
-	\( -name '*.tmp' -o -name '*.bak' -o -name '*.orig' -o -name '*~' \) -print 2>/dev/null | head -20)"
+# in a git project, only its own files: ignored dependencies and builds are not scratch
+if is_git; then
+	tmp_hits="$(git ls-files -co --exclude-standard -- '*.tmp' '*.bak' '*.orig' '*~' 2>/dev/null | head -20)"
+else
+	tmp_hits="$(find . \( -name node_modules -o -name .git \) -prune -o \
+		\( -name '*.tmp' -o -name '*.bak' -o -name '*.orig' -o -name '*~' \) -print 2>/dev/null | head -20)"
+fi
 if [ -n "$tmp_hits" ]; then
 	warn "temp/scratch files present:"
 	printf '%s\n' "$tmp_hits" | sed 's/^/         /'

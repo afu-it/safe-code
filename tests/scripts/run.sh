@@ -303,6 +303,48 @@ t "check: untracked security report, not ignored -> exit 0 + warn" has "$LAST_OU
 t "check: untracked security report -> exit 0" same "$RC" 0
 rm -rf .safe-code/security
 
+# C2c: a private file deleted on disk is still published while git tracks it
+printf '# issues\n' >.safe-code/context/current-issues.md
+g add -f .safe-code/context/current-issues.md && g commit -qm issues-again
+rm .safe-code/context/current-issues.md
+run "$CHECK"
+t "check: tracked current-issues.md missing on disk -> exit 1" same "$RC" 1
+g rm -q --cached .safe-code/context/current-issues.md && g commit -qm untrack-again
+
+# C2d: any ignore rule counts, not only one spelled in this folder's .gitignore
+printf '# issues\n' >.safe-code/context/current-issues.md
+printf '/.safe-code/\n' >.gitignore
+run "$CHECK"
+t "check: private file ignored by a wider rule -> no .gitignore warning" hasnt "$LAST_OUT" "add '/.safe-code/context/current-issues.md'"
+printf '/.safe-code/.last-save\n/.safe-code/backups/\n' >.gitignore
+run "$CHECK"
+t "check: private file not ignored -> .gitignore warning" has "$LAST_OUT" "add '/.safe-code/context/current-issues.md'"
+rm .safe-code/context/current-issues.md
+g checkout -q -- .gitignore
+
+# C2e: scratch-file scan covers the project's own files only
+mkdir -p node_modules/dep
+: >node_modules/dep/old.bak
+: >own.bak
+printf 'node_modules/\n' >>.gitignore
+run "$CHECK"
+t "check: scratch file of the project -> listed" has "$LAST_OUT" 'own\.bak'
+t "check: scratch file in ignored dependencies -> not listed" hasnt "$LAST_OUT" 'old\.bak'
+rm -rf node_modules own.bak
+g checkout -q -- .gitignore
+
+# C2f: an idle project is only told to save when SESSION.md holds unsaved work
+touch -t 202001010000 .safe-code/SESSION.md
+touch -t 202001010001 .safe-code/.last-save
+run "$CHECK"
+t "check: saved and idle for weeks -> no stale SESSION.md warning" hasnt "$LAST_OUT" 'SESSION\.md not touched'
+printf -- '- [~] half done\n' >>.safe-code/SESSION.md
+touch -t 202001010002 .safe-code/SESSION.md
+run "$CHECK"
+t "check: old unsaved work -> stale SESSION.md warning" has "$LAST_OUT" 'SESSION\.md not touched'
+g checkout -q -- .safe-code/SESSION.md
+rm -f .safe-code/.last-save
+
 # C3: local-only paths
 touch .safe-code/.last-save
 g add -f .safe-code/.last-save && g commit -qm stamp
