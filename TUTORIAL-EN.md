@@ -274,16 +274,15 @@ A package with its own commands or gotchas can get a short `AGENTS.md` of its ow
 
 ## 10. Knowledge Graph (optional)
 
-Map your whole project into a queryable code graph (powered by the external [codegraph](https://github.com/colbymchenry/codegraph) tool, if installed):
+safe-code can use a code graph of your whole project (built by the external [codegraph](https://github.com/colbymchenry/codegraph) tool, if installed). To ask the graph something yourself:
 
-```text
-/safe-code --codegraph                       # build the graph + refresh the brain's navigation map
-/safe-code --codegraph "how does auth work?"  # ask the graph a question (read-only)
+```bash
+codegraph explore "how does auth work?"
 ```
 
-If codegraph is not installed, safe-code asks once and remembers your answer. Say yes (under Claude Code this also auto-allows codegraph's read-only tools) and it runs, in order: `npm i -g @colbymchenry/codegraph` (no Node -> it prints the official installer for you), `codegraph install --target <this agent> --location global --yes` (wires the MCP server into only the agent you are using — a write outside your project, made only with your yes; an unknown agent gets the command printed instead), and `codegraph init`. Say no, or run headless, and it prints those commands and continues without the graph — an optional accelerator, never a requirement. The index lives in `.codegraph/` and is never committed. codegraph sends anonymous usage stats; turn them off with `codegraph telemetry off` or `DO_NOT_TRACK=1`. The old `--graphify` flag still works as an alias.
+If codegraph is not installed, safe-code asks once and remembers your answer. Say yes (under Claude Code this also auto-allows codegraph's read-only tools) and it runs, in order: `npm i -g @colbymchenry/codegraph` (no Node -> it prints the official installer for you), `codegraph install --target <this agent> --location global --yes` (wires the MCP server into only the agent you are using — a write outside your project, made only with your yes; an unknown agent gets the command printed instead), and `codegraph init`. Say no, or run headless, and it prints those commands and continues without the graph — an optional accelerator, never a requirement. The index lives in `.codegraph/` and is never committed. codegraph sends anonymous usage stats; turn them off with `codegraph telemetry off` or `DO_NOT_TRACK=1`.
 
-When codegraph is already installed, you don't need to ask: the first `/safe-code` on a project builds the graph before it writes the brain, so the project summary starts from the real code map. (A project that already has a brain: run `/safe-code --codegraph` once.)
+When codegraph is already installed, you don't need to ask: the first `/safe-code` on a project builds the graph before it writes the brain, so the project summary starts from the real code map. (A project that already has a brain: ask your agent to run the `build-graph` skill once.)
 
 safe-code also never guesses. Before it edits or tells you something you will act on, it checks in the current session: reads the code, looks it up in the graph, runs the command, or reads the official docs for anything outside your project. What it cannot check, it reports as `unverified:` with how to check it, and asks you.
 

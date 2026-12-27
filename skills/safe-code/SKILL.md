@@ -125,11 +125,11 @@ The session's **first** reply starts with one banner line: `[safe-code: brain lo
 - `--audit` | `audit` | `cleanup` | `hygiene` -> audit mode (the full hygiene pass)
 - `--save` | `save` | `-s` | `finish` | `end` -> save mode
 - `--explain` -> retired: print "`--explain` is gone. Ask in plain words instead, e.g. `explain this project`." and run nothing
-- `--codegraph` | `codegraph` | `graph` -> build mode; trailing text -> query mode (read-only); `--graphify` | `graphify` -> alias, print "`--graphify` is now `--codegraph`"
+- `--codegraph` | `codegraph` | `graph` | `--graphify` | `graphify`, with or without a question -> retired: print "`--codegraph` is gone. Ask the graph with `codegraph explore "<question>"`; the `build-graph` skill builds it." and run nothing
 - `fresh pass` | `fresh setup` | `ignore saved state` -> force a fresh pass
 - unrecognized -> plain `/safe-code` with the text as the user's request.
 
-**Flag-only shorthand:** with `.safe-code/` present, a bare flag message (`--save`, `--continue`, `--audit`, `--codegraph`/`--graphify` [+ question]) is that mode; a bare retired flag gets its line above. Bare *words* (`save`, `continue`) are NOT claimed unless context makes the intent clear. Print canonical `/safe-code --<mode>` forms.
+**Flag-only shorthand:** with `.safe-code/` present, a bare flag message (`--save`, `--continue`, `--audit`) is that mode; a bare retired flag gets its line above. Bare *words* (`save`, `continue`) are NOT claimed unless context makes the intent clear. Print canonical `/safe-code --<mode>` forms.
 
 ## Run Modes (setup, light, audit)
 
@@ -200,17 +200,6 @@ Stage **only paths this run touched** — every `files:` annotation in `SESSION.
 **Save Bridge Rule.** `## Save Bridge` with `diary_path: <absolute path>` in `user-preferences.md` (or `.local.md`, which wins) -> after the commits, append **one** dated block (project, `plain:` recap, hashes, `next_action`). Never create (absent -> `Save bridge: skipped (file not found)`), read, or commit it; no secrets or raw output; outside the Six-File rule.
 
 **Draft-Until-Save Rule.** Draft updates to `.safe-code/context/*.md`, `AGENTS.md`, `.safe-code/CHANGELOG.md`, and continuity docs under `SESSION.md ## Drafts`; apply on `--save`. Written immediately: missing scaffold files; the three setup `.gitignore` entries; First-Run Population of empty scaffold files; issue entries in `current-issues.md`; feature specs (incl. `status: suggested`); code the user's task requires.
-
-## Command: `/safe-code --codegraph`
-
-**codegraph** (external CLI, MIT) is an **optional accelerator**: every path degrades to "unavailable, continue without"; never a hard dependency or a silent install.
-
-- **Build** (no argument): `codegraph init -y` (no index) or `codegraph sync`, then `codegraph status`; harvest into the brain, draft-until-save.
-- **Query** (`--codegraph "<question>"`): read-only — `codegraph explore "<question>"` (or the `codegraph_explore` MCP tool), answer in plain language, change nothing. No index -> say so, offer build mode.
-- **Install:** missing CLI -> ask ONCE (supply-chain decision; answer recorded in `user-preferences.md`), then follow the reference. Decline or non-interactive -> print the commands, run none.
-- `.codegraph/` ignores itself; `--save` stages only `.codegraph/.gitignore`. MCP wired -> the graph auto-syncs on file changes; otherwise every run starts with `codegraph sync` (failure -> `Graph: stale (sync failed)`, never blocks). First index: Step 3f.
-
-> **Layer 3 Trigger:** On any `--codegraph` invocation, read `references/graph-integration.md`.
 
 ## Measure Twice, Cut Once Policy
 
@@ -403,9 +392,16 @@ Once per session, before the first commit or any output that mentions pushing: c
 
 ## Step 3f: Graph Readiness Check
 
-**codegraph** accelerates analysis; it never overrides safety. Index present (`.codegraph/`) -> `codegraph sync` (every run mode). No index, CLI installed -> **setup runs build it** (`codegraph init -y`, before First-Run Population, so the brain is written from the graph and the files), as do audit runs and targeted refactors with graph evidence in scope (an installed CLI is the consent; it writes only `.codegraph/`); a light run with no graph evidence in scope does not. CLI missing -> the one-time install question (`--codegraph`) on a setup run or when graph evidence is in scope, else `Graph: unavailable`. Unavailable, empty, or failed -> manual scans; partial -> graph findings for covered languages only. **3f. Reasoning output:** graph status, files/nodes/edges, languages, decision (graph + manual | manual only), why.
+**codegraph** (external CLI, MIT) is an **optional accelerator**: it never overrides safety, is never a hard dependency or a silent install, and every path degrades to "unavailable, continue without".
 
-> **Layer 3 Trigger:** Only when graph evidence is in scope (setup, audit, cleanup, refactor, or `--codegraph`), read `references/graph-integration.md`. A plain `codegraph sync` needs no reference.
+- **Index present** (`.codegraph/`) -> `codegraph sync` at the start of every run; failure -> `Graph: stale (sync failed)`, never blocks. MCP wired -> the graph also syncs itself on file changes.
+- **No index, CLI installed** -> **setup runs build it** (`codegraph init -y`, before First-Run Population, so the brain is written from the graph and the files), as do audit runs and targeted refactors with graph evidence in scope (an installed CLI is the consent; it writes only `.codegraph/`); a light run with no graph evidence in scope does not.
+- **CLI missing** -> on a setup run, or when graph evidence is in scope, ask the install question ONCE (supply-chain decision; answer recorded in `user-preferences.md`), then follow the reference; decline or non-interactive -> print the commands, run none. Otherwise `Graph: unavailable`.
+- Unavailable, empty, or failed -> manual scans; partial -> graph findings for covered languages only. `.codegraph/` ignores itself; `--save` stages only `.codegraph/.gitignore`.
+
+**3f. Reasoning output:** graph status, files/nodes/edges, languages, decision (graph + manual | manual only), why.
+
+> **Layer 3 Trigger:** Only when graph evidence is in scope (setup, audit, cleanup, or refactor), read `references/graph-integration.md`. A plain `codegraph sync` needs no reference.
 
 ## Step 3g: Auto Helper Routing
 

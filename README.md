@@ -103,9 +103,8 @@ Works with Codex, Claude Code, Cursor, Windsurf, and 40+ other agents that load 
 | `/safe-code --continue` | Resume saved unfinished work explicitly |
 | `/safe-code --audit` | Full hygiene pass: dead-code audit, agent config trust audit, refactor sweep |
 | `/safe-code --save` | Finalize docs, update the six session files, commit locally (never pushes) |
-| `/safe-code --codegraph [question]` | Build an optional code graph (codegraph), or ask it a question (read-only). `--graphify` still works as an alias |
 
-Forgot `--continue`? `/safe-code` detects saved unfinished work and resumes anyway. Asking for a cleanup, a dead-code hunt, or a refactor sweep in any language ("clean up the repo", "find dead code") starts the same pass as `--audit`; a targeted ask ("fix this bug", "rename X") stays a light run. In a project that already has `.safe-code/`, a bare flag (`--save`, `--continue`, `--audit`, `--codegraph`) is enough.
+Forgot `--continue`? `/safe-code` detects saved unfinished work and resumes anyway. Asking for a cleanup, a dead-code hunt, or a refactor sweep in any language ("clean up the repo", "find dead code") starts the same pass as `--audit`; a targeted ask ("fix this bug", "rename X") stays a light run. In a project that already has `.safe-code/`, a bare flag (`--save`, `--continue`, `--audit`) is enough.
 
 ---
 
@@ -197,7 +196,6 @@ flowchart TD
 
     cont(["--continue"]) --> load
     save(["--save"]) --> sv["Apply drafts, update all six session files<br/>prune stale facts, re-stamp commands<br/>atomic local commits, never pushed"]
-    cgr(["--codegraph [question]"]) --> gr["Build the code graph, or query it read-only"]
 ```
 
 - **Light by default.** Once a brain exists, `/safe-code` resumes and works on your request. Dead-code audits, the agent config trust audit, and refactor sweeps run only with `--audit` or a cleanup ask. Every safety rule applies in both.
@@ -344,7 +342,7 @@ From the project root, run `python3 -I -B "$S/health.py" status` for a read-only
 - **bash** for the bundled scripts and the session hook: macOS and Linux out of the box, Windows through Git Bash or WSL.
 - **git is optional.** Without git there is no rollback, so safe-code sets up the brain and runs plan-only: findings and drafts, no cleanup unless you approve it, and no commits.
 - **Any chat language.** Talk to your agent in the language you like; issue reports and cleanup asks are recognised in any language.
-- **codegraph is optional** (Node for `npm i -g @colbymchenry/codegraph`, or its official installer). Say yes once (under Claude Code this also auto-allows codegraph's read-only tools) and safe-code runs `npm i -g @colbymchenry/codegraph`, `codegraph install --target <this agent> --location global --yes`, and `codegraph init`. With the MCP server wired, the graph re-syncs on every file change; without it, safe-code runs `codegraph sync` at the start of every run. When the CLI is already installed, the first `/safe-code` on a project builds the graph before it writes the brain.
+- **codegraph is optional** (Node for `npm i -g @colbymchenry/codegraph`, or its official installer). Say yes once (under Claude Code this also auto-allows codegraph's read-only tools) and safe-code runs `npm i -g @colbymchenry/codegraph`, `codegraph install --target <this agent> --location global --yes`, and `codegraph init`. With the MCP server wired, the graph re-syncs on every file change; without it, safe-code runs `codegraph sync` at the start of every run. When the CLI is already installed, the first `/safe-code` on a project builds the graph before it writes the brain. To ask the graph something yourself, run `codegraph explore "<question>"`.
 - **No network calls from safe-code.** Its scripts and the session hook run offline and send nothing anywhere; the brief is built from a few lines of your own files. The only optional tool, codegraph, sends anonymous usage stats; turn them off with `codegraph telemetry off` or `DO_NOT_TRACK=1`. When codegraph or the GitHub CLI is installed, safe-code may run their read-only checks (`codegraph upgrade --check`, `gh auth status`), which contact those services.
 
 ---
