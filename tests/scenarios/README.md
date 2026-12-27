@@ -8,7 +8,7 @@ CI runs only the deterministic script tests in `tests/scripts/run.sh`.
 |---|---|
 | `build-fixture.sh [--team] [--adopt] [dir]` | Builds the sandbox: `repo/` (small Node/TS API, one dead function, one orphan module, existing `CLAUDE.md`, a `.claude/agents/reviewer.md` subagent, gitignored `.env.local`, one foreign uncommitted change), a local bare `origin.git/`, and `baseline.vars`. `--team` adds a second author. `--adopt` makes it an existing project for setup-adopt (60 commits, `CLAUDE.md` rules, `.cursorrules`, an ADR, TODO comments, a feature branch). No network. |
 | `scenarios.md` | The 10 scenarios: exact prompt, `assert.sh` flags, and what the agent should say. |
-| `assert.sh <base> [flags]` | Checks the observable results (foreign change untouched, no push, `Safe-Code:` trailers, no deletions on a light run, team-mode split, adopt imports untouched and cited, read-only `--explain`, ...). PASS/FAIL/SKIP per check; exit 1 on any FAIL. |
+| `assert.sh <base> [flags]` | Checks the observable results (foreign change untouched, no push, `Safe-Code:` trailers, no deletions on a light run, team-mode split, adopt imports untouched and cited, no changes after a retired flag, ...). PASS/FAIL/SKIP per check; exit 1 on any FAIL. |
 | `run-headless.sh` | **Optional.** Runs one prompt with `claude -p` in the fixture. Needs the Claude Code CLI and uses your own account. You can always paste the prompt into an interactive session instead. |
 
 ## Run one scenario

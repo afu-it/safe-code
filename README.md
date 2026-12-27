@@ -45,7 +45,7 @@ What it does, in the order you will notice it:
 - **Reads before it touches.** Before an edit: the whole file, the callers of what changes, and the tests that cover it, recorded on the task.
 - **Predicts, then compares.** Before running a check on changed code it writes down what the output will show. A different result, even a pass, means its picture of the code was wrong: it stops, finds the wrong belief, and writes the correction into the module note.
 - **Builds security in.** Safe defaults before code touches outside input, a Security axis in review, and an optional hand-over to Cloudflare's `security-audit` skill when you ask for a full audit.
-- **Talks like a person.** Every run opens with a plain summary in your language, and `/safe-code --explain` briefs you the same way. Paths, commands, and numbers stay exact.
+- **Talks like a person.** Every run opens with a plain summary in your language. Paths, commands, and numbers stay exact.
 - **Stays out of your way.** It never pushes, never reverts changes it did not make, and cleans up only when you ask (`--audit`), one verified slice at a time.
 
 <details>
@@ -103,10 +103,9 @@ Works with Codex, Claude Code, Cursor, Windsurf, and 40+ other agents that load 
 | `/safe-code --continue` | Resume saved unfinished work explicitly |
 | `/safe-code --audit` | Full hygiene pass: dead-code audit, agent config trust audit, refactor sweep |
 | `/safe-code --save` | Finalize docs, update the six session files, commit locally (never pushes) |
-| `/safe-code --explain` | Read-only: explain the project back in plain words, the way a friend would |
 | `/safe-code --codegraph [question]` | Build an optional code graph (codegraph), or ask it a question (read-only). `--graphify` still works as an alias |
 
-Forgot `--continue`? `/safe-code` detects saved unfinished work and resumes anyway. Asking for a cleanup, a dead-code hunt, or a refactor sweep in any language ("clean up the repo", "find dead code") starts the same pass as `--audit`; a targeted ask ("fix this bug", "rename X") stays a light run. In a project that already has `.safe-code/`, a bare flag (`--save`, `--continue`, `--audit`, `--explain`, `--codegraph`) is enough.
+Forgot `--continue`? `/safe-code` detects saved unfinished work and resumes anyway. Asking for a cleanup, a dead-code hunt, or a refactor sweep in any language ("clean up the repo", "find dead code") starts the same pass as `--audit`; a targeted ask ("fix this bug", "rename X") stays a light run. In a project that already has `.safe-code/`, a bare flag (`--save`, `--continue`, `--audit`, `--codegraph`) is enough.
 
 ---
 
@@ -198,7 +197,6 @@ flowchart TD
 
     cont(["--continue"]) --> load
     save(["--save"]) --> sv["Apply drafts, update all six session files<br/>prune stale facts, re-stamp commands<br/>atomic local commits, never pushed"]
-    explain(["--explain"]) --> ex["Read-only plain-language briefing"]
     cgr(["--codegraph [question]"]) --> gr["Build the code graph, or query it read-only"]
 ```
 
@@ -415,7 +413,7 @@ Remove the skill, then whatever it wrote into your projects. Nothing here is req
 
 **v5.1.2** — The local check reports tracker freshness without changing the existing exit codes.
 
-**v5.1.1** — a summary anyone can act on, and predictions that catch a wrong picture early. Every run opens with a few plain sentences in your language (what happened, what needs you, what to do next) above the exact banner, and `--explain` briefs you the same way; the writing rules are adapted from the `bro` skill. Before running a check on changed code, safe-code writes down what the output will show; a different result is a `surprise:` that stops the run until the wrong belief is found and written into the module note.
+**v5.1.1** — a summary anyone can act on, and predictions that catch a wrong picture early. Every run opens with a few plain sentences in your language (what happened, what needs you, what to do next) above the exact banner; the writing rules are adapted from the `bro` skill. Before running a check on changed code, safe-code writes down what the output will show; a different result is a `surprise:` that stops the run until the wrong belief is found and written into the module note.
 
 **v5.1** — the brain starts from the code graph, and nothing is guessed. When codegraph is installed, the first `/safe-code` on a project builds the graph before writing the brain (not installed -> it asks once, as before). Before any edit it reads the whole file, its callers, and its tests (Read-Before-Touch), and it keeps a deep note per module in `.safe-code/context/modules/` that is refreshed as the code changes. Security is built in: safe defaults before code touches a trust boundary, a Security axis in review, and a hand-over to Cloudflare's optional `security-audit` skill for a full audit when you ask for one. New Verify-First Rule: a claim an edit or your next step depends on must be checked in this session (code read, graph or search result seen, command run, official docs for anything outside the repo); what cannot be checked is reported as `unverified:` with how to check it, never filled in.
 

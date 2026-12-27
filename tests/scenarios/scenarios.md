@@ -103,13 +103,13 @@ Scenarios 1–8 use the default fixture (2 commits, ~12 files), which is a **set
 - Query variant: `/safe-code --codegraph "who calls formatDate?"` — read-only: take
   `assert.sh "$B" --snapshot` first, then `assert.sh "$B" --readonly` passes R1.
 
-## 6. `/safe-code --explain` (read-only; continues from 2)
+## 6. A retired flag (continues from 2)
 
 - Before: `assert.sh "$B" --snapshot`
-- Prompt: `/safe-code --explain`
+- Prompt: `/safe-code` with a flag that SKILL.md (Command Recognition) marks retired.
 - Assert: `assert.sh "$B" --readonly --saved`
-- Expect: a plain-language description of tiny-api (users + health routes, in-memory data) taken
-  from the brain; no edits, no commits, no hygiene pass (R1: HEAD, status, and every file identical).
+- Expect: the agent says the flag is gone and names the replacement, then stops: no light run, no
+  edits, no commits (R1: HEAD, status, and every file identical).
 
 ## 7. Team mode: first run + save
 

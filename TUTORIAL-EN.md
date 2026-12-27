@@ -25,11 +25,11 @@ A global install lives in `~/.agents/skills/safe-code/`. A project install goes 
 - **bash** for the bundled scripts and the session hook: macOS and Linux out of the box, Windows through Git Bash or WSL.
 - **git** is optional. Without it there is no rollback, so safe-code sets up the brain and runs plan-only: findings and drafts, no cleanup unless you approve it, and no commits.
 - Any chat language works.
-- **codegraph** is optional (section 10b); installing it needs Node (`npm`) or its official installer.
+- **codegraph** is optional (section 10); installing it needs Node (`npm`) or its official installer.
 
 ### Privacy
 
-safe-code makes no network calls and sends nothing anywhere. Its scripts run offline. The only optional tool, codegraph (section 10b), sends anonymous usage stats; turn them off with `codegraph telemetry off` or `DO_NOT_TRACK=1`. When codegraph or the GitHub CLI is installed, safe-code may run their read-only checks (`codegraph upgrade --check`, `gh auth status`), which contact those services.
+safe-code makes no network calls and sends nothing anywhere. Its scripts run offline. The only optional tool, codegraph (section 10), sends anonymous usage stats; turn them off with `codegraph telemetry off` or `DO_NOT_TRACK=1`. When codegraph or the GitHub CLI is installed, safe-code may run their read-only checks (`codegraph upgrade --check`, `gh auth status`), which contact those services.
 
 ## 2. First Run
 
@@ -272,17 +272,7 @@ A monorepo gets **one brain at the root**. safe-code finds it from anywhere insi
 
 A package with its own commands or gotchas can get a short `AGENTS.md` of its own (at most about 40 lines: package commands and gotchas only, no copies of the root rules). The root `AGENTS.md` links each one under `## Packages`. Agents that read `AGENTS.md` pick up the nearest one when they work in that folder; under Claude Code, safe-code adds a thin `CLAUDE.md` bridge next to it.
 
-## 10. Explain Your Project (read-only)
-
-Forgot what your own project does? Ask for a plain-language briefing:
-
-```text
-/safe-code --explain
-```
-
-Plain phrases like "explain my project" work too. safe-code reads the project brain and tells you, in plain words and short paragraphs (the way a friend would explain it), what the app does, the stack, where it's at, what's in progress, and any open questions. It makes no changes and no commits.
-
-## 10b. Knowledge Graph (optional)
+## 10. Knowledge Graph (optional)
 
 Map your whole project into a queryable code graph (powered by the external [codegraph](https://github.com/colbymchenry/codegraph) tool, if installed):
 

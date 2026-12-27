@@ -124,12 +124,12 @@ The session's **first** reply starts with one banner line: `[safe-code: brain lo
 - `--continue` | `continue` | `-c` | `resume` -> continue mode (light)
 - `--audit` | `audit` | `cleanup` | `hygiene` -> audit mode (the full hygiene pass)
 - `--save` | `save` | `-s` | `finish` | `end` -> save mode
-- `--explain` | `explain` | the same ask in any language -> explain mode (read-only)
+- `--explain` -> retired: print "`--explain` is gone. Ask in plain words instead, e.g. `explain this project`." and run nothing
 - `--codegraph` | `codegraph` | `graph` -> build mode; trailing text -> query mode (read-only); `--graphify` | `graphify` -> alias, print "`--graphify` is now `--codegraph`"
 - `fresh pass` | `fresh setup` | `ignore saved state` -> force a fresh pass
 - unrecognized -> plain `/safe-code` with the text as the user's request.
 
-**Flag-only shorthand:** with `.safe-code/` present, a bare flag message (`--save`, `--continue`, `--audit`, `--explain`, `--codegraph`/`--graphify` [+ question]) is that mode. Bare *words* (`save`, `continue`) are NOT claimed unless context makes the intent clear. Print canonical `/safe-code --<mode>` forms.
+**Flag-only shorthand:** with `.safe-code/` present, a bare flag message (`--save`, `--continue`, `--audit`, `--codegraph`/`--graphify` [+ question]) is that mode; a bare retired flag gets its line above. Bare *words* (`save`, `continue`) are NOT claimed unless context makes the intent clear. Print canonical `/safe-code --<mode>` forms.
 
 ## Run Modes (setup, light, audit)
 
@@ -200,15 +200,6 @@ Stage **only paths this run touched** — every `files:` annotation in `SESSION.
 **Save Bridge Rule.** `## Save Bridge` with `diary_path: <absolute path>` in `user-preferences.md` (or `.local.md`, which wins) -> after the commits, append **one** dated block (project, `plain:` recap, hashes, `next_action`). Never create (absent -> `Save bridge: skipped (file not found)`), read, or commit it; no secrets or raw output; outside the Six-File rule.
 
 **Draft-Until-Save Rule.** Draft updates to `.safe-code/context/*.md`, `AGENTS.md`, `.safe-code/CHANGELOG.md`, and continuity docs under `SESSION.md ## Drafts`; apply on `--save`. Written immediately: missing scaffold files; the three setup `.gitignore` entries; First-Run Population of empty scaffold files; issue entries in `current-issues.md`; feature specs (incl. `status: suggested`); code the user's task requires.
-
-## Command: `/safe-code --explain`
-
-Read the brain back in plain language. **Read-only: no edits, commits, save, helpers, or hygiene pass; the one Layer 3 file is `references/plain-talk.md` — read it first.**
-
-1. `.safe-code/context/` missing or empty -> say there is no project brain yet, suggest `/safe-code`, stop.
-2. Otherwise load `project-overview.md`, `architecture.md`, `progress-tracker.md`, and `ACTIVE.md ## Last Session`, and brief in short plain paragraphs (no form, no labels, no raw file contents): what it does and who it is for; what it is built with; where it stands; what is in progress (Last Session pending + next_action when `status: saved`, else the current goal); open questions.
-
-3. Brain conflicts with executable repo evidence -> trust the repo and say so briefly.
 
 ## Command: `/safe-code --codegraph`
 

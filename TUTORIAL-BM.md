@@ -25,11 +25,11 @@ Pemasangan global duduk dalam `~/.agents/skills/safe-code/`. Pemasangan projek m
 - **bash** untuk skrip yang dibekalkan dan session hook: macOS dan Linux terus boleh, Windows melalui Git Bash atau WSL.
 - **git** tak wajib. Tanpa git tiada rollback, jadi safe-code tetap sediakan brain tapi jalan plan-only: dapatan dan draf je, tiada cleanup kecuali anda luluskan, dan tiada commit.
 - Boleh guna apa-apa bahasa dalam chat.
-- **codegraph** pilihan je (bahagian 10b); nak pasang perlukan Node (`npm`) atau installer rasminya.
+- **codegraph** pilihan je (bahagian 10); nak pasang perlukan Node (`npm`) atau installer rasminya.
 
 ### Privasi
 
-safe-code tak buat panggilan rangkaian dan tak hantar apa-apa ke mana-mana. Skripnya jalan offline. Satu-satunya tool pilihan, codegraph (bahagian 10b), hantar statistik penggunaan tanpa nama; matikan dengan `codegraph telemetry off` atau `DO_NOT_TRACK=1`. Kalau codegraph atau GitHub CLI dipasang, safe-code mungkin jalankan semakan read-only mereka (`codegraph upgrade --check`, `gh auth status`), yang akan hubungi servis tersebut.
+safe-code tak buat panggilan rangkaian dan tak hantar apa-apa ke mana-mana. Skripnya jalan offline. Satu-satunya tool pilihan, codegraph (bahagian 10), hantar statistik penggunaan tanpa nama; matikan dengan `codegraph telemetry off` atau `DO_NOT_TRACK=1`. Kalau codegraph atau GitHub CLI dipasang, safe-code mungkin jalankan semakan read-only mereka (`codegraph upgrade --check`, `gh auth status`), yang akan hubungi servis tersebut.
 
 ## 2. Run Pertama
 
@@ -272,17 +272,7 @@ Monorepo dapat **satu brain di root**. safe-code jumpa brain tu dari mana-mana d
 
 Package yang ada command atau perangkap sendiri boleh dapat `AGENTS.md` pendek sendiri (paling banyak lebih kurang 40 baris: command dan perangkap package tu je, tiada salinan rule root). `AGENTS.md` di root pautkan setiap satu di bawah `## Packages`. Agent yang baca `AGENTS.md` akan ambil yang paling dekat bila kerja dalam folder tu; bawah Claude Code, safe-code tambah bridge `CLAUDE.md` nipis di sebelahnya.
 
-## 10. Explain Projek Anda (read-only)
-
-Lupa projek sendiri buat apa? Minta penerangan bahasa mudah:
-
-```text
-/safe-code --explain
-```
-
-Ayat biasa macam "explain my project" atau "apa projek aku" pun jadi. safe-code baca otak projek dan beritahu anda, dalam bahasa mudah dan perenggan pendek (macam kawan terangkan), app ni buat apa, stack-nya, status sekarang, apa yang tengah dibuat, dan soalan terbuka. Ia tidak ubah apa-apa dan tidak commit.
-
-## 10b. Knowledge Graph (pilihan)
+## 10. Knowledge Graph (pilihan)
 
 Petakan seluruh projek anda jadi code graph yang boleh ditanya (dikuasakan oleh tool luaran [codegraph](https://github.com/colbymchenry/codegraph), jika dipasang):
 
