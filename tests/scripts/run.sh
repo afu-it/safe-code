@@ -638,6 +638,14 @@ BEFORE="$(sha .git/index)"
 hook
 t "hook: .git/index left unchanged" same "$(sha .git/index)" "$BEFORE"
 
+# S10: the save order in references/save-procedure.md leaves no false alarm
+printf 'changed\n' >app.txt
+g add app.txt && g commit -qm 'feat: change' -m 'Safe-Code: 5.2'
+printf '# Progress Tracker\nlast_synced_commit: %s\n' "$(git rev-parse HEAD)" >.safe-code/context/progress-tracker.md
+g add .safe-code && g commit -qm 'docs: sync .safe-code session files' -m 'Safe-Code: 5.2'
+hook
+t "hook: stamp written after the code commits -> no freshness warning" hasnt "$(json_ctx "$LAST_OUT")" 'Brain freshness'
+
 # =============================================================================
 section "tracker and session brief consistency"
 t "tracker freshness regression suite" "$SH" "$REPO/tests/check-freshness.sh"

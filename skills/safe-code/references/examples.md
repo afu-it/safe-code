@@ -159,26 +159,28 @@ What `--save` does, in order:
 0. Legacy setup config found -> run Legacy Layout Migration first
 1. Review SESSION.md drafts (## Drafts)
 2. Apply approved updates to .safe-code/context/*.md and AGENTS.md
-3. progress-tracker.md: safe summary; last_synced_commit = HEAD, last_synced_branch = current branch (use - if detached or unavailable),
-   context_synced_at = today
-4. Update ALL SIX session files in .safe-code/ (Six-File Save Rule) —
+3. Update .safe-code/CHANGELOG.md ONLY for releasable changes
+   (created on the first one); ensure a local git repo exists when
+   allowed by current repo state
+4. Split the session into atomic LOCAL commits (Atomic Commit Split Rule),
+   staging only paths this run touched, each ending with the
+   `Safe-Code: <version>` trailer: code/behavior tasks first, then
+   AGENTS.md + root scaffold as their own chore:/docs: group — degrade to
+   a single commit of these paths if the changes cannot be cleanly
+   separated
+5. Retro -> `retro:` items in BACKLOG.md (nothing found, nothing written)
+6. Only now stamp progress-tracker.md: safe summary; last_synced_commit =
+   HEAD, last_synced_branch = current branch (use - if detached or
+   unavailable), context_synced_at = today
+7. Update ALL SIX session files in .safe-code/ (Six-File Save Rule) —
    untracked or local-only brain -> back up each first:
    ACTIVE.md, SESSION.md (wiped), LOG.md (entry + plain: recap),
    BACKLOG.md, MEMORY.md, safe-refactor-code.md
    — files with no new content get a fresh date stamp;
    then touch .safe-code/.last-save (gitignored save stamp)
-5. Update .safe-code/CHANGELOG.md ONLY for releasable changes
-   (created on the first one)
-6. Ensure a local git repo exists when allowed by current repo state
-7. Split the session into atomic LOCAL commits (Atomic Commit Split Rule),
-   staging only paths this run touched, each ending with the
-   `Safe-Code: <version>` trailer: code/behavior tasks first, root
-   scaffold as its own chore:/docs: group, then ONE final `docs:` commit
-   for the .safe-code/ session files (none when the brain is local-only)
-   — degrade to a single commit of this run's paths if the changes
-   cannot be cleanly separated; verify all six session files are in the
-   docs commit diff (local-only brain: fresh stamp on disk)
-8. Retro -> `retro:` items in BACKLOG.md (nothing found, nothing written)
+8. ONE final `docs:` commit for the .safe-code/ files (none when the brain
+   is local-only); verify all six session files are in its diff
+   (local-only brain: fresh stamp on disk)
 9. Save Bridge: diary_path declared and the file exists -> append one block
 10. Report commit hashes + types + local-only status + paths left
     uncommitted (not this run's) + next action
@@ -192,8 +194,6 @@ Run: audit · profile: Cleanup · mode: A
 Save: local commits only; no push
 Brain: 214 lines (budget 300)
 Commits: 2 atomic — refactor: remove dead legacyDate + old-uploader · docs: sync .safe-code session files
-Six-file save: ACTIVE ✓ SESSION ✓ LOG ✓ BACKLOG ✓ MEMORY ✓ safe-refactor-code ✓
-LOG entry plain: "Removed 2 unused files/functions; all tests pass."
 Removed: src/utils/format.ts:legacyDate, src/legacy/old-uploader.ts
 Task list: 12/12 complete; unfinished: none
 Next /safe-code --continue: resume from "wire new uploader into routes"

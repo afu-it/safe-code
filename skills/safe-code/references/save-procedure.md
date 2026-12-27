@@ -39,7 +39,7 @@ branch declined — `references/adopt.md`).
 Split procedure (best-effort):
 
 1. Read `SESSION.md` completed tasks and each task's recorded touched paths + commit type (SKILL.md, Measure Twice, Cut Once Policy; annotation format in `references/verification.md`, Task Checks).
-2. Order commits: code/behavior tasks first in task order, then ONE final bookkeeping commit for the `.safe-code/` session files + `context/` updates.
+2. Order commits: code/behavior tasks first in task order, then every other path outside `.safe-code/` (`AGENTS.md`, bridges, `.gitignore`), then ONE final bookkeeping commit for the `.safe-code/` session files + `context/` updates. Between the two, write what depends on the commits: `retro:` items, Graveyard hashes, `last_synced_commit` and the edited module notes' `synced:` (both = `HEAD`). A stamp taken earlier makes the next session report the save's own commits as drift.
 3. For each group, stage only that group's paths by explicit path (`git add -- <paths>`) and commit with a conventional `type: subject` message derived from the task, ending with the trailer `Safe-Code: <version>` (`git commit -m "<type: subject>" -m "Safe-Code: <version>"`) — the Context Freshness Check ignores exactly those commits. Never use `--no-verify`, `git add -A`, `git add .`, or `commit -a`; only paths this run touched are ever staged (`references/multi-session.md`, Staging only this run's paths).
 4. The six session files + `context/` updates are ALWAYS the last commit, never mixed with code: `docs: sync .safe-code session files`. Local-only brain -> no such commit.
 5. Do not re-run verification between commits — each task was already verified per-slice during the run (Step 6). The split is a staging/commit operation over already-good changes. If a task's changes cannot stand alone, merge it with its dependency into one commit rather than emit a broken commit.
@@ -62,8 +62,9 @@ Fallback (degrade to single commit):
 ```
 if hunks overlap across tasks, the task list is thin/unannotated,
 or changes cannot be cleanly separated:
-  -> stage every path this run touched (never other sessions' dirty paths),
-     make ONE local commit (still with the `Safe-Code: <version>` trailer)
+  -> stage every path this run touched outside .safe-code/ (never other
+     sessions' dirty paths), make ONE local commit (still with the
+     `Safe-Code: <version>` trailer), then stamp and make the docs commit
   -> append LOG.md note: "atomic split skipped: <reason>"
   -> list remaining dirty paths as "left uncommitted (not this run's)"
 ```

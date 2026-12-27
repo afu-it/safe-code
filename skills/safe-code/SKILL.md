@@ -170,27 +170,28 @@ Resume with full context — a light run. Legacy layout -> migrate before loadin
 
 ```
 0. Legacy setup config found -> Legacy Layout Migration first, so the save lands in .safe-code/
-1. Review SESSION.md drafts; 2. apply approved context/doc updates (incl. parked plans, Step 5)
-3. progress-tracker.md: safe summary; last_synced_commit = HEAD, context_synced_at = today, last_synced_branch = git symbolic-ref --short -q HEAD (use - if detached or unavailable)
-4. Update ALL SIX session files (untracked or local-only -> back up each first): ACTIVE.md ·
+1. Review SESSION.md drafts; 2. apply approved context/doc updates (incl. parked plans, Step 5);
+   .safe-code/CHANGELOG.md only for releasable changes (created on the first one)
+3. Ensure a local git repo exists when the repo state allows it
+4. Atomic commits of this run's paths outside .safe-code/, each with the `Safe-Code: <version>` trailer
+   (first save after setup-adopt -> branch rule first, references/adopt.md)
+5. Retro -> `retro:` items in BACKLOG.md; nothing found, nothing written
+6. Stamp only now, so it covers step 4: progress-tracker.md safe summary; last_synced_commit = HEAD, context_synced_at = today, last_synced_branch = git symbolic-ref --short -q HEAD (use - if detached or unavailable); edited module notes: synced = HEAD
+7. Update ALL SIX session files (untracked or local-only -> back up each first): ACTIVE.md ·
    SESSION.md (carry-forward template) · LOG.md (typed entry + `plain:`, then trim) · BACKLOG.md ·
    MEMORY.md · safe-refactor-code.md — then touch .safe-code/.last-save (empty, gitignored)
-5. .safe-code/CHANGELOG.md only for releasable changes (created on the first one)
-6. Ensure a local git repo exists when the repo state allows it
-7. Atomic commits of this run's paths only, each with the `Safe-Code: <version>` trailer
-   (first save after setup-adopt -> branch rule first, references/adopt.md)
-8. Retro -> `retro:` items in BACKLOG.md; nothing found, nothing written
+8. Last commit: the .safe-code/ files (none when the brain is local-only)
 9. Save Bridge: `diary_path:` declared and the file exists -> append one block
 10. Report commit hashes + types + local-only status + paths left uncommitted (not this run's) + next action
 ```
 
-Never push. LOG.md over 200 lines -> compress entries older than 7 days into one `## Archived Summary` block; never delete information.
+LOG.md over 200 lines -> compress entries older than 7 days into one `## Archived Summary` block; never delete information.
 
 > **Layer 3 Trigger:** On `--save` (and only then), read `references/save-procedure.md`: split procedure, commit types, backup + line-count check, Last Session shapes, LOG trim, sync table, Session-File Discipline, Graveyard hashes, Retro categories, Save Bridge steps.
 
-**Atomic Commit Split Rule.** One save = **several atomic commits**: code/behavior tasks first in task order (`type: subject` from each annotation), root scaffold this run created (bridges, `.gitignore`) as its own `chore:`/`docs:` group, then ONE final `docs: sync .safe-code session files` commit — always last, never mixed with code (none when the brain is local-only). Never `--no-verify`; no re-verification between commits. Every safe-code commit ends with the trailer `Safe-Code: <version>` (`git commit -m "<type: subject>" -m "Safe-Code: <version>"`) — how the Context Freshness Check tells safe-code's commits from drift.
+**Atomic Commit Split Rule.** One save = **several atomic commits**: code/behavior tasks first in task order (`type: subject` from each annotation), then `AGENTS.md` and root scaffold (bridges, `.gitignore`) as their own `chore:`/`docs:` group, then ONE final `docs: sync .safe-code session files` commit, never mixed with code. Never `--no-verify`; no re-verification between commits. Every safe-code commit ends with the trailer `Safe-Code: <version>` (`git commit -m "<type: subject>" -m "Safe-Code: <version>"`) — how the Context Freshness Check tells safe-code's commits from drift.
 
-Stage **only paths this run touched** — every `files:` annotation in `SESSION.md` (carried-over tasks included) plus files safe-code wrote — by explicit path; never `git add -A`, `git add .`, or `commit -a`. Unclaimed dirty paths go on the report as `left uncommitted (not this run's)`. Overlapping hunks, a thin task list, or unseparable changes -> ONE commit of this run's paths + `LOG.md` note `atomic split skipped: <reason>`. Splitting never fails or blocks the save.
+Stage **only paths this run touched** — every `files:` annotation in `SESSION.md` (carried-over tasks included) plus files safe-code wrote — by explicit path; never `git add -A`, `git add .`, or `commit -a`. Unclaimed dirty paths go on the report as `left uncommitted (not this run's)`. Overlapping hunks, a thin task list, or unseparable changes -> ONE commit of this run's paths outside `.safe-code/`, then the docs commit + `LOG.md` note `atomic split skipped: <reason>`. Splitting never fails or blocks the save.
 
 > **Layer 3 Trigger:** Before staging anything while another session may share the checkout, read `references/multi-session.md` (Staging only this run's paths).
 
