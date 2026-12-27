@@ -1,4 +1,5 @@
 """Offline release checks in isolated project trees."""
+import base64
 from pathlib import Path
 import subprocess
 import tempfile
@@ -34,6 +35,25 @@ class Public(unittest.TestCase):
             self.assertIn(f'docs/guide.md:{i}', output)
             self.assertNotIn(value.split()[0], output)
         self.assertNotIn(str(self.root), output)
+
+    def test_push_once_command_hides_token(self):
+        # Every user on the machine can read a command's arguments in the process list.
+        text = (ROOT/'skills/safe-code/references/git-identity.md').read_text()
+        command = next(l for l in text.splitlines() if 'gh auth token --user' in l and 'push origin' in l)
+        command = command.strip().replace('<owner>','fixture').replace('<branch>','main')
+        tools = self.root/'tools'
+        tools.mkdir()
+        (tools/'gh').write_text('#!/bin/sh\necho fixture-token\n')
+        (tools/'git').write_text('#!/bin/sh\nprintf "%s\\n" "$@" >args\nprintf %s "$GH_TOKEN" >env\n')
+        for tool in tools.iterdir():
+            tool.chmod(0o755)
+        subprocess.run(['bash','-c',command],cwd=self.root,check=True,
+                       env={'PATH':f'{tools}:/usr/bin:/bin'})
+        args = (self.root/'args').read_text()
+        self.assertIn('push\norigin\nmain',args)
+        self.assertNotIn('fixture-token',args)
+        self.assertNotIn(base64.b64encode(b'fixture:fixture-token').decode(),args)
+        self.assertEqual((self.root/'env').read_text(),'fixture-token')
 
     def test_incomplete(self):
         self.lint(1)
