@@ -84,6 +84,28 @@ class Recovery(unittest.TestCase):
         self.assertEqual(list(json.loads((self.store/(key+'.json')).read_bytes())),['SESSION.md'])
         self.cli('restore','../outside','--apply',code=2)
 
+    def test_existing_backup_folder(self):
+        # --save makes this folder with the default umask before any snapshot runs
+        self.store.mkdir(mode=0o755)
+        self.store.chmod(0o755)
+        (self.store/'ACTIVE.md.20260101-0000').write_text('older copy')
+        key = self.cli('snapshot')
+        self.assertEqual(self.store.stat().st_mode & 0o777,0o700)
+        self.session.unlink()
+        self.cli('restore',key,'--apply')
+        self.assertTrue(self.session.exists())
+
+    def test_interrupted_snapshot(self):
+        self.store.mkdir(mode=0o700)
+        (self.store/'.pending').write_text('half written')
+        key = self.cli('snapshot')
+        self.assertTrue((self.store/(key+'.json')).exists())
+
+    def test_outside_project_root(self):
+        self.root = self.root/'sub'
+        self.root.mkdir()
+        self.assertNotIn('missing',self.cli('status',code=2))
+
     def test_empty_note(self):
         self.session.write_text(' ')
         self.assertEqual(json.loads(self.cli('status',code=1))['empty'],['SESSION.md'])

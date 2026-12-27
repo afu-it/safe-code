@@ -49,6 +49,18 @@ def inspect():
     return notes
 
 
+def publish(data, dest):
+    # A hard link publishes a complete file and never replaces an existing one.
+    with tempfile.NamedTemporaryFile(dir=dest.parent,delete=False) as tmp:
+        try:
+            tmp.write(data)
+            tmp.flush()
+            os.fsync(tmp.fileno())
+            os.link(tmp.name,dest)
+        finally:
+            Path(tmp.name).unlink()
+
+
 def save(notes):
     require(notes, 'No notes to save')
     git = ['git', '-C', str(Path.cwd())]
@@ -56,24 +68,16 @@ def save(notes):
     raw = json.dumps(notes, sort_keys=True, ensure_ascii=False).encode()
     key = hashlib.sha256(raw).hexdigest()
     dest = STORE/(key + '.json')
-    for candidate in (dest, STORE/'.pending'):
+    for candidate in (dest, STORE/'tmp'):
         result = subprocess.run(git + ['check-ignore','-q',str(candidate)],
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         require(result.returncode == 0, 'Use a Git project with ignored .safe-code/backups/')
     STORE.mkdir(mode=0o700, exist_ok=True)
-    require(STORE.stat().st_uid == os.getuid() and not STORE.stat().st_mode & 0o077,
-            'Backup directory must be private (0700)')
+    require(STORE.stat().st_uid == os.getuid(), 'Backup directory belongs to another user')
+    # --save creates this folder with the default umask, so make it private here.
+    STORE.chmod(0o700)
     if not dest.exists():
-        # A hard link publishes a complete file without replacing an earlier backup.
-        pending = STORE/'.pending'
-        with pending.open('xb') as f:
-            try:
-                f.write(raw)
-                f.flush()
-                os.fsync(f.fileno())
-                os.link(pending, dest)
-            finally:
-                pending.unlink()
+        publish(raw, dest)
     require(read(dest, len(raw)) == raw, 'Backup verification failed')
     print(key)
 
@@ -98,14 +102,7 @@ def recover(key, current, apply):
             p = BRAIN/name
             p.parent.mkdir(mode=0o700, exist_ok=True)
             data = saved[name].encode()
-            with tempfile.NamedTemporaryFile(dir=p.parent,delete=False) as tmp:
-                try:
-                    tmp.write(data)
-                    tmp.flush()
-                    os.fsync(tmp.fileno())
-                    os.link(tmp.name,p)
-                finally:
-                    Path(tmp.name).unlink()
+            publish(data, p)
             require(read(p,LIMIT) == data, 'Restored file verification failed')
         print('RESTORED' if apply else 'WOULD RESTORE', name)
     print('Missing before recovery:', len(missing))
@@ -122,6 +119,7 @@ def main():
     args = parser.parse_args()
     os.umask(0o077)
     check_dirs()
+    require(BRAIN.is_dir(), 'No .safe-code/ here. Run from the project root')
     notes = inspect()
     if args.command == 'snapshot':
         save(notes)
