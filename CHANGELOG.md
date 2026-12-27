@@ -2,6 +2,8 @@
 
 Release history for the `safe-code` skill. The README's "What's New" shows only the latest releases; this file keeps them all.
 
+**v5.2.1** — `--save` stamps the notes after its code commits, so the next session no longer reports the save itself as drift. Note snapshots work in projects that already have a backup folder, `check.sh` catches a private file that is tracked but deleted on disk, the migration gate accepts Drizzle's layout, and the push-once command keeps the token out of the process list. The user's own rules and workflow now win over this skill's banners, checklists and approval stops.
+
 **v5.2.0** — Check twelve project notes, create private local snapshots and preview missing-file recovery without overwriting existing notes.
 
 **v5.1.9** — Legacy migration previews conflicts before applying changes. Invalid project paths, linked migration directories and existing config backups stop the upgrade.
