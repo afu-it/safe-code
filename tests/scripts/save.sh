@@ -198,9 +198,6 @@ written
 git rev-parse HEAD >.git/MERGE_HEAD
 refused "a merge in progress" 'merge' "${A[@]}"
 rm .git/MERGE_HEAD
-grep -v 'last-save' .gitignore >ignore.tmp && mv ignore.tmp .gitignore
-refused "a stamp file git would pick up" 'add /\.safe-code/\.last-save to \.gitignore' "${A[@]}"
-git checkout -q -- .gitignore
 mv .safe-code/LOG.md "$WORK/log"
 refused "a missing session file" 'LOG\.md is missing' "${A[@]}"
 ln -s "$WORK/log" .safe-code/LOG.md
@@ -375,3 +372,127 @@ printf '# SESSION.md\n## Drafts\n' >.safe-code/SESSION.md
 save
 t "save: no git -> notes stamped on disk" same "$RC $(field context_synced_at .safe-code/context/progress-tracker.md)" "0 $(date +%Y-%m-%d)"
 refused "commits with no git" 'no git repository' --commit "fix: a" AGENTS.md
+
+# V13: a .gitignore from before the stamp and the backups existed gets the missing lines,
+# in a commit of its own that lands before the stamp
+STAMP_LINE=/.safe-code/.last-save
+COPIES_LINE=/.safe-code/backups/
+BOTH_LINES="$STAMP_LINE|$COPIES_LINE|"
+old_ignore() { # old_ignore <text>: a project whose committed .gitignore is this text, ready to save
+	project
+	if [ -n "$1" ]; then printf '%b' "$1" >.gitignore; else rm .gitignore; fi
+	g commit -qm "chore: old ignore file" -- .gitignore
+	written
+	H0="$(git rev-parse HEAD)"
+}
+ignore_text() { tr '\r\n' '~|' <.gitignore; }
+WANT="chore: ignore the safe-code stamp and backups|fix: allow an empty name|refactor: tidy b|docs: sync .safe-code session files|"
+
+old_ignore 'node_modules/\n/.safe-code/context/current-issues.md\n'
+save_all
+t "save: ignore lines missing -> added in their own commit" same "$RC $(subjects "$H0" | tr '\n' '|')" "0 $WANT"
+t "save: ignore lines missing -> exactly those two at the end" same "$(ignore_text)" "node_modules/|/.safe-code/context/current-issues.md|$BOTH_LINES"
+t "save: ignore lines missing -> that commit holds .gitignore only" same "$(names HEAD~3)" ".gitignore "
+t "save: ignore lines missing -> said in one line" same "$(printf '%s\n' "$LAST_OUT" | grep -c 'added to \.gitignore: /\.safe-code/\.last-save /\.safe-code/backups/$')" 1
+t "save: ignore lines missing -> the stamp and the copies stay out of git status" same "$(git status --porcelain .safe-code .gitignore)" ""
+t "save: ignore lines missing -> the save is not drift of its own" same "$("$SH" "$SK/tracker-status.sh" .)" aligned
+S1="$(state)"
+save_all
+t "save: ignore lines missing, again -> already saved, nothing changed" same "$RC $(printf '%s' "$LAST_OUT" | grep -c 'Already saved') $(state)" "0 1 $S1"
+printf 'node_modules/\n' >.gitignore
+g commit -qm "chore: lines lost" -- .gitignore
+save_all
+t "save: ignore lines lost since the last save -> added by the rerun" same "$RC $(ignore_text) $(git status --porcelain .safe-code .gitignore)" "0 node_modules/|$BOTH_LINES "
+
+old_ignore 'backups/\n'
+save_all
+t "save: one line missing -> only that one is added" same "$RC $(ignore_text)" "0 backups/|$STAMP_LINE|"
+
+old_ignore ''
+save_all
+t "save: no .gitignore -> created with the two lines" same "$RC $(ignore_text) $(subjects "$H0" | tr '\n' '|')" "0 $BOTH_LINES $WANT"
+
+old_ignore 'node_modules/\ndist'
+save_all
+t "save: no newline at the end of .gitignore -> the last rule survives" same "$RC $(ignore_text)" "0 node_modules/|dist|$BOTH_LINES"
+
+old_ignore 'node_modules/\r\ndist'
+save_all
+t "save: CRLF .gitignore -> CRLF lines" same "$RC $(ignore_text)" "0 node_modules/~|dist~|$STAMP_LINE~|$COPIES_LINE~|"
+t "save: CRLF .gitignore -> git reads the lines" same "$(git status --porcelain .safe-code .gitignore)" ""
+
+# the user's own edit is never committed unnamed
+old_ignore 'node_modules/\n'
+printf 'mine/\n' >>.gitignore
+refused "a .gitignore edit it was not told about" '\.gitignore has other uncommitted changes.*--commit' "${A[@]}"
+save "${A[@]}" --commit "chore: ignore mine" .gitignore
+t "save: the same edit, named -> the lines go in that commit" same "$RC $(subjects "$H0" | tr '\n' '|')" "0 fix: a|refactor: b|chore: ignore mine|docs: sync .safe-code session files|"
+t "save: the same edit, named -> edit and lines are both committed" same "$(git show HEAD~1:.gitignore | tr '\n' '|')" "node_modules/|mine/|$BOTH_LINES"
+project
+written
+printf 'mine/\n' >>.gitignore
+save "${A[@]}"
+t "save: .gitignore edited, no line missing -> left uncommitted and reported" has "$RC$(git status --porcelain .gitignore) $LAST_OUT" '^0 M \.gitignore'
+t "save: .gitignore edited, no line missing -> reported" has "$LAST_OUT" '^ M \.gitignore'
+old_ignore ''
+printf 'mine/\n' >.gitignore
+refused "a new .gitignore it was not told about" '\.gitignore has other uncommitted changes' "${A[@]}"
+
+# notes that stay local need no lines
+old_ignore '/.safe-code/\n'
+save_all
+t "save: whole notes folder ignored -> nothing added" same "$RC $(ignore_text) $(subjects "$H0" | tr '\n' '|')" "0 /.safe-code/| fix: allow an empty name|refactor: tidy b|"
+
+old_ignore '/.safe-code/ACTIVE.md\n/.safe-code/SESSION.md\n/.safe-code/LOG.md\n/.safe-code/MEMORY.md\n/.safe-code/safe-refactor-code.md\n'
+git rm -q --cached .safe-code/ACTIVE.md .safe-code/SESSION.md .safe-code/LOG.md .safe-code/MEMORY.md .safe-code/safe-refactor-code.md
+g commit -qm "chore: team mode"
+H0="$(git rev-parse HEAD)"
+save_all
+t "save: team mode, lines missing -> added in their own commit" same "$RC $(subjects "$H0" | tr '\n' '|')" "0 $WANT"
+t "save: team mode, lines missing -> no local file in git status" same "$(git status --porcelain .safe-code)" ""
+
+# a run that stopped after the write is finished by the next one
+old_ignore '*.log\n[Bb]in/\ndist'
+save --no-commit
+t "save --no-commit: lines added on disk, HEAD unchanged" same "$RC $(git rev-parse HEAD) $(ignore_text)" "0 $H0 *.log|[Bb]in/|dist|$BOTH_LINES"
+save_all
+t "save: commits the lines --no-commit left" same "$RC $(subjects "$H0" | tr '\n' '|') $(ignore_text)" "0 $WANT *.log|[Bb]in/|dist|$BOTH_LINES"
+old_ignore 'node_modules/\n'
+printf '#!/bin/sh\n! git diff --cached --name-only | grep -qx .gitignore\n' >.git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
+save_all
+t "save: failing hook on the .gitignore commit -> exit 1, no stamp" same "$RC $(field last_synced_branch .safe-code/context/progress-tracker.md)" "1 old"
+rm .git/hooks/pre-commit
+save_all
+t "save: rerun after that hook -> committed, no line twice" same "$RC $(subjects "$H0" | tr '\n' '|') $(ignore_text)" "0 $WANT node_modules/|$BOTH_LINES"
+
+# a package with its own notes gets its own .gitignore; the one above it is not touched
+old_ignore 'node_modules/\n'
+mkdir pkg
+git mv .safe-code pkg/.safe-code
+mv .safe-code/.last-save pkg/.safe-code/ 2>/dev/null
+rm -rf .safe-code
+g commit -qm "chore: move the notes" -- . ':(exclude)src'
+cd pkg || exit 2
+printf 'v1\n' >x.ts
+save --commit "feat: x" x.ts --notes .safe-code/context/architecture.md
+t "save: package notes -> the package's own .gitignore" same "$(ignore_text) $(names HEAD~2)" "$BOTH_LINES pkg/.gitignore "
+t "save: package notes -> the .gitignore above is left alone" same "$(tr '\n' '|' <../.gitignore)" "node_modules/|"
+
+# the line is there but git tracks the stamp already: check.sh warns, the save goes on
+project
+g add -f .safe-code/.last-save
+g commit -qm "chore: tracked stamp"
+written
+save_all
+t "save: tracked stamp file -> saved, no line added" same "$RC $(git status --porcelain .gitignore)" "0 "
+
+# states no added line can fix
+old_ignore 'node_modules/\n'
+printf 'node_modules/\n/.safe-code/.last-save\n/.safe-code/backups/\n!/.safe-code/.last-save\n' >.gitignore
+g commit -qm "chore: keep the stamp" -- .gitignore
+refused "a rule that undoes the line" 'has /\.safe-code/\.last-save, but another rule undoes it' "${A[@]}"
+old_ignore ''
+printf 'node_modules/\n' >"$WORK/shared-ignore"
+ln -s "$WORK/shared-ignore" .gitignore
+refused "a linked .gitignore" '\.gitignore is a link' "${A[@]}"

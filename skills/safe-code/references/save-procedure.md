@@ -24,6 +24,8 @@
   in one commit with its dependency.
 - Root scaffold from a first run (`AGENTS.md`, the provider bridge, `.gitignore`,
   `.codegraph/.gitignore` on its first appearance): its own group(s), after the code.
+- `.gitignore`: name it when this run edited it. When it lacks the `.last-save` or `backups/`
+  line, `save.sh` adds the line and commits it without being told; do not add them by hand.
 - `--notes`: every `context/`, module note, spec, and `CHANGELOG.md` file you wrote. The six
   session files and `progress-tracker.md` are always in.
 - `--no-commit`: notes are checked and stamped on disk, nothing is committed (team adopt on

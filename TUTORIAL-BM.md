@@ -216,7 +216,7 @@ Tutup session dengan:
 
 Save akan apply draft context/docs yang dibuat sepanjang session (disimpan bawah `SESSION.md ## Drafts`), tulis resume state, append safe logs, wipe temporary session memory, dan pecahkan session jadi beberapa atomic conventional commit — local sahaja. Ia tidak push.
 
-Agent cuma tulis nota. Script yang datang sekali dengan skill, `scripts/save.sh`, buat yang lain: ia semak nota, commit kod anda, cop nota, dan commit nota paling akhir. Kalau ada yang tertinggal atau salah turutan, ia tolak, beritahu sebabnya, dan tak ubah apa-apa. Kalau satu commit gagal separuh jalan (contohnya git hook gagal), agent betulkan puncanya dan jalankan semula; langkah yang dah siap dilangkau.
+Agent cuma tulis nota. Script yang datang sekali dengan skill, `scripts/save.sh`, buat yang lain: ia semak nota, commit kod anda, cop nota, dan commit nota paling akhir. Kalau ada yang tertinggal atau salah turutan, ia tolak, beritahu sebabnya, dan tak ubah apa-apa. Kalau satu commit gagal separuh jalan (contohnya git hook gagal), agent betulkan puncanya dan jalankan semula; langkah yang dah siap dilangkau. Kalau `.gitignore` anda tiada baris untuk `.safe-code/.last-save` dan `.safe-code/backups/`, script tambah sendiri dalam satu commit berasingan. Perubahan anda sendiri dalam `.gitignore` tak akan di-commit melainkan agent namakan fail itu.
 
 Six-File Save Rule: setiap `/safe-code --save` update semua enam fail session dalam `.safe-code/`; fail yang tiada content baru tetap dapat date stamp terkini.
 

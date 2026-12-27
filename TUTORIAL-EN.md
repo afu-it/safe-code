@@ -216,7 +216,7 @@ End a session with:
 
 Save applies the context/doc updates drafted during the session (kept under `SESSION.md ## Drafts`), writes resume state, appends safe logs, wipes temporary session memory, and splits the session into atomic conventional commits — local only. It never pushes.
 
-The agent only writes the notes. A script that ships with the skill, `scripts/save.sh`, does the rest: it checks the notes, commits your code, stamps the notes, and commits them last. If something is missing or out of order it refuses, says why, and changes nothing. If a commit fails halfway (a failing git hook, for example), the agent fixes the cause and runs it again; finished steps are skipped.
+The agent only writes the notes. A script that ships with the skill, `scripts/save.sh`, does the rest: it checks the notes, commits your code, stamps the notes, and commits them last. If something is missing or out of order it refuses, says why, and changes nothing. If a commit fails halfway (a failing git hook, for example), the agent fixes the cause and runs it again; finished steps are skipped. If your `.gitignore` lacks the lines for `.safe-code/.last-save` and `.safe-code/backups/`, the script adds them in a commit of their own. An edit of yours in `.gitignore` is never committed unless the agent names the file.
 
 Six-File Save Rule: every `/safe-code --save` updates all six session files in `.safe-code/`; files with no new content get a fresh date stamp.
 

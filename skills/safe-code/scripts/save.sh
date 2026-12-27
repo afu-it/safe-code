@@ -12,6 +12,10 @@
 #                CHANGELOG.md). The six session files and progress-tracker.md are always in.
 #   --no-commit  check and stamp the notes on disk, commit nothing
 #
+# When .gitignore lacks the lines for .safe-code/.last-save and .safe-code/backups/, they are
+# added: in the --commit that names .gitignore, else in a commit of their own. If the file
+# also holds uncommitted edits of yours, it has to be named.
+#
 # Order: check -> code commits -> stamp the notes -> commit the notes.
 #   exit 2  refused before the first change; the reasons are listed
 #   exit 1  stopped partway; fix the cause and run the same command again
@@ -174,10 +178,46 @@ for f in "${OWN[@]}" "$TRACKER"; do
 		problem "$f is missing: write it (shape in references/doc-templates.md)"
 	fi
 done
+
+# ---- the lines that keep the stamp and the backups out of git ------------------------------
+ADD=()       # the ones .gitignore lacks
+OWN_IGNORE=0 # 1: .gitignore gets a commit of its own
 if [ "$IS_GIT" -eq 1 ] && [ "$LOCAL_ONLY" -eq 0 ]; then
-	for f in "$SAVED" "$COPIES/"; do
-		ignored -- "$f" || problem "git does not ignore $f: add /$f to .gitignore and name .gitignore in a --commit"
+	for line in "/$SAVED" "/$COPIES/"; do
+		if ignored --no-index -- "${line#/}"; then continue; fi
+		if tr -d '\r' 2>/dev/null <.gitignore | grep -qxF -- "$line"; then
+			problem ".gitignore has $line, but another rule undoes it. Find it: git check-ignore -v --no-index ${line#/}"
+		else
+			ADD+=("$line")
+		fi
 	done
+fi
+ours_only() { # the uncommitted change in .gitignore is these lines alone, from this run or one that stopped
+	local was now rest line
+	was="$(git cat-file --filters HEAD:./.gitignore 2>/dev/null && echo .)"
+	now="$(cat .gitignore 2>/dev/null && echo .)"
+	was="${was%.}"
+	now="${now%.}"
+	rest="${now#"$was"}"
+	[ "$was$rest" = "$now" ] || return 1
+	case "$was" in "" | *$'\n') ;; *) # the last line had no newline until ours followed it
+		rest="${rest#$'\r'}"
+		rest="${rest#$'\n'}"
+		;;
+	esac
+	while IFS= read -r line || [ -n "$line" ]; do
+		case "${line%$'\r'}" in "/$SAVED" | "/$COPIES/") ;; *) return 1 ;; esac
+	done < <(printf '%s' "$rest")
+	[ -n "$rest" ] || [ ${#ADD[@]} -gt 0 ]
+}
+if [ ${#ADD[@]} -gt 0 ] && [ -L .gitignore ]; then
+	problem ".gitignore is a link, and git reads no rules through one: put a real file there"
+elif [ "$COMMIT" -eq 1 ] && [ "$LOCAL_ONLY" -eq 0 ] && ! listed .gitignore && { [ ${#ADD[@]} -gt 0 ] || changed .gitignore; }; then
+	if ours_only; then
+		OWN_IGNORE=1
+	elif [ ${#ADD[@]} -gt 0 ]; then
+		problem ".gitignore has other uncommitted changes: name it in a --commit, and this script adds ${ADD[*]} to it"
+	fi
 fi
 if [ "$IS_GIT" -eq 1 ] && [ "$COMMIT" -eq 1 ]; then
 	for f in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply; do
@@ -192,7 +232,8 @@ refuse_if_any
 NEW=1
 if [ -f "$SAVED" ] && [ ! "$BRAIN/LOG.md" -nt "$SAVED" ]; then
 	NEW=0
-	pending=0
+	pending=$OWN_IGNORE
+	[ ${#ADD[@]} -eq 0 ] || pending=1
 	unfinished=0
 	if shared "$BRAIN/LOG.md" && changed "$BRAIN/LOG.md"; then unfinished=1; fi
 	for f in "${OWN[@]}" "$TRACKER" ${NOTES[@]+"${NOTES[@]}"} ${FILES[@]+"${FILES[@]}"}; do
@@ -325,6 +366,19 @@ commit_files() { # commit_files <message> <file>...: one commit of the changed o
 	COMMITS+=("$(git log -1 --format='%h %s')")
 	echo "commit: ${COMMITS[${#COMMITS[@]} - 1]}"
 }
+if [ ${#ADD[@]} -gt 0 ]; then
+	eol=$'\n'
+	case "$(head -n 1 .gitignore 2>/dev/null)" in *$'\r') eol=$'\r\n' ;; esac
+	text=""
+	[ -z "$(tail -c 1 .gitignore 2>/dev/null)" ] || text="$eol"
+	for line in "${ADD[@]}"; do text="$text$line$eol"; done
+	printf '%s' "$text" >>.gitignore || stop "Could not write .gitignore."
+	echo "added to .gitignore: ${ADD[*]}"
+fi
+# before the stamp, so this commit is not counted as project work since the save
+if [ "$OWN_IGNORE" -eq 1 ]; then
+	commit_files "chore: ignore the safe-code stamp and backups" .gitignore || stop "The .gitignore commit failed: see git's message above and fix that."
+fi
 i=0
 while [ $i -lt ${#MSGS[@]} ]; do
 	group=()
