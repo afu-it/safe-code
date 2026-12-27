@@ -59,37 +59,13 @@ is `[~]`; nothing is marked done speculatively.
 
 **Situation:** work is done for the session; time to persist and close.
 
-What `--save` does, in order:
+The agent writes the notes first: drafts go to their files, `ACTIVE.md` gets the Last Session
+block, `LOG.md` gets one entry with a `plain:` recap. Then one command does the rest:
 
 ```
-0. Legacy setup config found -> run Legacy Layout Migration first
-1. Review SESSION.md drafts (## Drafts)
-2. Apply approved updates to .safe-code/context/*.md and AGENTS.md
-3. Update .safe-code/CHANGELOG.md ONLY for releasable changes
-   (created on the first one); ensure a local git repo exists when
-   allowed by current repo state
-4. Split the session into atomic LOCAL commits (Atomic Commit Split Rule),
-   staging only paths this run touched, each ending with the
-   `Safe-Code: <version>` trailer: code/behavior tasks first, then
-   AGENTS.md + root scaffold as their own chore:/docs: group — degrade to
-   a single commit of these paths if the changes cannot be cleanly
-   separated
-5. Retro -> `retro:` items in BACKLOG.md (nothing found, nothing written)
-6. Only now stamp progress-tracker.md: safe summary; last_synced_commit =
-   HEAD, last_synced_branch = current branch (use - if detached or
-   unavailable), context_synced_at = today
-7. Update ALL SIX session files in .safe-code/ (Six-File Save Rule) —
-   untracked or local-only brain -> back up each first:
-   ACTIVE.md, SESSION.md (wiped), LOG.md (entry + plain: recap),
-   BACKLOG.md, MEMORY.md, safe-refactor-code.md
-   — files with no new content get a fresh date stamp;
-   then touch .safe-code/.last-save (gitignored save stamp)
-8. ONE final `docs:` commit for the .safe-code/ files (none when the brain
-   is local-only); verify all six session files are in its diff
-   (local-only brain: fresh stamp on disk)
-9. Save Bridge: diary_path declared and the file exists -> append one block
-10. Report commit hashes + types + local-only status + paths left
-    uncommitted (not this run's) + next action
+bash <skill>/scripts/save.sh \
+  --commit "refactor: remove dead legacyDate + old-uploader" src/utils/format.ts src/legacy/old-uploader.ts \
+  --notes .safe-code/context/architecture.md
 ```
 
 Sample close-out:
@@ -164,11 +140,10 @@ sessions, the identity guard before a commit, and verification of the user's wor
 - Creating `.codex/`, `.claude/`, `.cursor/`, `.windsurf/`, or `.agents/` session-state
   folders — continuity lives in `.safe-code/` only (a provider-bridge pointer such as
   `CLAUDE.md` is a redirect, not state).
-- Saving without touching all six session files — an untouched file means an
-  incomplete save.
+- Committing or stamping by hand at save time, or working around a refusal of `save.sh`.
+  Fix the cause it prints and run the same command again.
 - Pushing to a remote. safe-code never pushes.
-- Staging with `git add -A` / `git add .` at save time — another session's dirty files
-  end up in your commit. Stage only the paths this run touched.
+- Naming a file on the `save.sh` command line that this run did not touch.
 - Reverting or stashing a change you cannot explain. Label it `foreign`, leave it, and
   ask only if it blocks a task.
 - Copying secrets, raw logs, or `current-issues.md` content into persistent docs.

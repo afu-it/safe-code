@@ -74,7 +74,7 @@ Ceremony must scale to run size — a routine resume in a small repo must not re
 - **Full Reasoning block** only when the decision is risky, non-default, or surprising: a removal that needs approval, blast radius > 3 files, anything irreversible, conflicting evidence, or any Stop-and-Ask trigger.
 - **One-liner otherwise**: `Reasoning: <decision> — <why> (reversible: yes)`. Under safe-code, Steps 3c and 3f accept this compact form; their step-specific fields are the menu of what to *consider*, not mandatory output.
 - **Final summary** (safe-code Step 8): on light, fresh-setup, and routine-resume runs, omit banner lines whose value is `none`, `skipped: routine resume`, or `not needed`. Always keep the header, run, git/save/commits lines, and the task-list line.
-- **Task annotations** stay mandatory when code changed (safe-code's Atomic Commit Split depends on them); on runs that touch no file outside `.safe-code/` a bare `[x]` is fine — the split has nothing else to map. (A run that wrote a bridge or `.gitignore` is not docs-only: those form their own `chore:` commit and need annotations.)
+- **Task annotations** stay mandatory when code changed (safe-code's save groups its commits by them); on runs that touch no file outside `.safe-code/` a bare `[x]` is fine — there is nothing to group. (A run that wrote a bridge or `.gitignore` is not docs-only: those form their own `chore:` commit and need annotations.)
 
 ## Task List Requirement
 

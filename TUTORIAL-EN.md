@@ -216,6 +216,8 @@ End a session with:
 
 Save applies the context/doc updates drafted during the session (kept under `SESSION.md ## Drafts`), writes resume state, appends safe logs, wipes temporary session memory, and splits the session into atomic conventional commits — local only. It never pushes.
 
+The agent only writes the notes. A script that ships with the skill, `scripts/save.sh`, does the rest: it checks the notes, commits your code, stamps the notes, and commits them last. If something is missing or out of order it refuses, says why, and changes nothing. If a commit fails halfway (a failing git hook, for example), the agent fixes the cause and runs it again; finished steps are skipped.
+
 Six-File Save Rule: every `/safe-code --save` updates all six session files in `.safe-code/`; files with no new content get a fresh date stamp.
 
 Save also keeps the brain small. The context files have a budget of about 300 lines in total (`AGENTS.md` about 120): facts that went stale or were replaced by a newer entry move into `LOG.md` history, one line each, never deleted silently. The banner shows `Brain: N lines (budget 300)`. Commands that ran green this session get a fresh `verified:` stamp in `AGENTS.md`.
@@ -226,7 +228,7 @@ Save commits only the files this session touched. If something else changed in y
 
 ### Keep the brain out of git (local-only)
 
-Prefer not to commit `.safe-code/`? Add `.safe-code/` (or `.safe-code/context/`) to `.gitignore`. safe-code detects either one on its own: `--save` still updates the six files on disk (it makes a backup first and checks nothing shrank by accident), commits only your code and setup changes, and the banner's `Brain:` line adds `local-only (gitignored)`. Ignoring only the session files (such as `SESSION.md`) is not a local-only brain; that is team mode (section 9b). The trade-off: the brain then lives only on this machine. Already committed it before? Git keeps tracking the files until you run `git rm -r --cached .safe-code` — safe-code prints that command for you but never runs it.
+Prefer not to commit `.safe-code/`? Add `.safe-code/` (or `.safe-code/context/`) to `.gitignore`. safe-code detects either one on its own: `--save` still updates the six files on disk (it keeps a copy and refuses to save a note that lost more than half its lines), commits only your code and setup changes, and the banner's `Brain:` line adds `local-only (gitignored)`. Ignoring only the session files (such as `SESSION.md`) is not a local-only brain; that is team mode (section 9b). The trade-off: the brain then lives only on this machine. Already committed it before? Git keeps tracking the files until you run `git rm -r --cached .safe-code` — safe-code prints that command for you but never runs it.
 
 Save also runs a short **retro** — anything that made the agent slower or wronger this run (a file that was hard to find, a check that would have caught a mistake, a steering line that did nothing) lands in `BACKLOG.md` as a `retro:` item. Nothing found, nothing written.
 

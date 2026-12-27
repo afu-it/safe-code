@@ -216,6 +216,8 @@ Tutup session dengan:
 
 Save akan apply draft context/docs yang dibuat sepanjang session (disimpan bawah `SESSION.md ## Drafts`), tulis resume state, append safe logs, wipe temporary session memory, dan pecahkan session jadi beberapa atomic conventional commit — local sahaja. Ia tidak push.
 
+Agent cuma tulis nota. Script yang datang sekali dengan skill, `scripts/save.sh`, buat yang lain: ia semak nota, commit kod anda, cop nota, dan commit nota paling akhir. Kalau ada yang tertinggal atau salah turutan, ia tolak, beritahu sebabnya, dan tak ubah apa-apa. Kalau satu commit gagal separuh jalan (contohnya git hook gagal), agent betulkan puncanya dan jalankan semula; langkah yang dah siap dilangkau.
+
 Six-File Save Rule: setiap `/safe-code --save` update semua enam fail session dalam `.safe-code/`; fail yang tiada content baru tetap dapat date stamp terkini.
 
 Save juga jaga brain supaya tak membengkak. Fail context ada bajet lebih kurang 300 baris semuanya (`AGENTS.md` lebih kurang 120): fakta yang dah basi atau diganti dengan entry lebih baru dipindah ke sejarah `LOG.md`, satu baris setiap satu, tak pernah dipadam senyap. Banner tunjuk `Brain: N lines (budget 300)`. Command yang jalan hijau dalam session ni dapat cop `verified:` baru dalam `AGENTS.md`.
@@ -226,7 +228,7 @@ Save cuma commit fail yang disentuh oleh session ni. Kalau ada benda lain beruba
 
 ### Simpan brain di luar git (local-only)
 
-Tak nak commit `.safe-code/`? Masukkan `.safe-code/` (atau `.safe-code/context/`) dalam `.gitignore`. safe-code akan kesan mana-mana satu sendiri: `--save` tetap update enam fail tu dalam disk (buat backup dulu dan semak tiada fail yang terpotong tanpa sengaja), commit perubahan kod dan setup anda sahaja, dan baris `Brain:` dalam banner tambah `local-only (gitignored)`. Kalau anda ignore fail session je (contohnya `SESSION.md`), itu bukan brain local-only; itu team mode (bahagian 9b). Harganya: brain tu cuma wujud dalam mesin ni. Dah pernah commit sebelum ni? Git masih track fail-fail tu sampai anda run `git rm -r --cached .safe-code` — safe-code akan paparkan arahan tu untuk anda, tapi takkan run sendiri.
+Tak nak commit `.safe-code/`? Masukkan `.safe-code/` (atau `.safe-code/context/`) dalam `.gitignore`. safe-code akan kesan mana-mana satu sendiri: `--save` tetap update enam fail tu dalam disk (simpan satu salinan dan tolak save kalau satu nota hilang lebih separuh barisnya), commit perubahan kod dan setup anda sahaja, dan baris `Brain:` dalam banner tambah `local-only (gitignored)`. Kalau anda ignore fail session je (contohnya `SESSION.md`), itu bukan brain local-only; itu team mode (bahagian 9b). Harganya: brain tu cuma wujud dalam mesin ni. Dah pernah commit sebelum ni? Git masih track fail-fail tu sampai anda run `git rm -r --cached .safe-code` — safe-code akan paparkan arahan tu untuk anda, tapi takkan run sendiri.
 
 Save juga buat **retro** ringkas — apa-apa yang buat agent lambat atau tersilap dalam run ni (fail yang susah dijumpai, check yang boleh tangkap kesilapan, baris arahan yang tak beri kesan) masuk `BACKLOG.md` sebagai item `retro:`. Tiada dapatan, tiada tulisan.
 

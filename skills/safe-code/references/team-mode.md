@@ -63,17 +63,14 @@ The `.gitignore` lines (print them; add them only with the user's approval):
 
 In team mode, the first setup commit is a team-visible change: before it, print the
 `safe-code/adopt` branch suggestion (`references/adopt.md`, Branch); the user opens the PR.
-Agreed -> commit on that branch. Declined or no answer -> nothing is committed on the default
-branch; the files stay on disk and the report says `left uncommitted (team mode, default branch)`.
+Agreed -> commit on that branch. Declined or no answer -> `save.sh --no-commit`: nothing is
+committed on the default branch; the files stay on disk and the report says `left uncommitted (team mode, default branch)`.
 Never push.
 
 ## Six-File Save Rule in team mode
 
-All six session files are still written on disk at every save, stamps included; only what is
-committed changes. Verify the ignored ones by their fresh stamp on disk (as for a local-only
-brain) and back each up to `.safe-code/backups/` before rewriting it (untracked files have no
-commit to revert to). The bookkeeping commit carries `BACKLOG.md` + `context/` only. The
-session hook treats an uncommitted change to the shared part as unsaved work.
+All six session files are still written on disk at every save; `save.sh` commits only the shared
+ones and keeps a copy of the others in `.safe-code/backups/`. The session hook treats an uncommitted change to the shared part as unsaved work.
 
 ## Per-developer preferences
 
