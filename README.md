@@ -1,8 +1,8 @@
-# safe-code v5.2.1
+# safe-code v6.0.0
 
 > **Project memory that checks itself, for every coding agent.**
 
-[![version](https://img.shields.io/badge/version-5.2.1-teal?style=flat-square)](./skills/safe-code/SKILL.md)
+[![version](https://img.shields.io/badge/version-6.0.0-teal?style=flat-square)](./skills/safe-code/SKILL.md)
 [![works with](https://img.shields.io/badge/works%20with-Codex%20%7C%20Claude%20%7C%20Cursor%20%7C%20Windsurf-blue?style=flat-square)](#host-support)
 [![pushes](https://img.shields.io/badge/pushes-never-orange?style=flat-square)](#safety-guarantees)
 [![network calls](https://img.shields.io/badge/network%20calls-none-lightgrey?style=flat-square)](#requirements--privacy)
@@ -127,7 +127,7 @@ Session files: 6 created  ·  Legacy: none
 Imported: CLAUDE.md, .cursorrules, 3 ADRs linked (11 facts, 2 open questions)  ·  History: 200 commits read
 All paths inside project root. Proceeding.
 
-=== safe-code v5.2.1 session complete ===
+=== safe-code v6.0.0 session complete ===
 Run: setup (adopt) · Coverage: ~85%
 Git: repo found | 214 commits | branch: main | Remote: none [Bucket C] | Save: local commit only; no push | Commits: pending — run /safe-code --save
 Graph: codegraph ready | files: 212 | nodes: 1840 | edges: 3105
@@ -148,7 +148,7 @@ you> /safe-code
 Saved safe-code session found; resuming automatically. Say "fresh pass" to ignore saved state.
 Pending: add CSV export to the reports page | Next: add CSV export to the reports page
 
-=== safe-code v5.2.1 session complete ===
+=== safe-code v6.0.0 session complete ===
 Run: light
 Git: repo found | 231 commits | branch: main | unpushed: 2 | Save: local commit only; no push | Commits: pending — run /safe-code --save
 Brain: 192 lines (budget 300) · Team: on (3 authors, 90d)
@@ -381,6 +381,8 @@ Remove the skill, then whatever it wrote into your projects. Nothing here is req
 ---
 
 ## What's New
+
+**v6.0.0** — one script does the saving, and three unused modes are gone. The agent writes the notes, then `scripts/save.sh` checks them, commits the files it was given, stamps the notes and commits them last. It also adds the `.gitignore` lines an older project lacks. The session brief now warns only about a note that names a file which is gone since the last save. `--audit`, `--codegraph` (`--graphify`) and `--explain` print what to use instead and run nothing.
 
 **v5.2.1** — `--save` stamps the notes after its code commits, so the next session no longer reports the save itself as drift. Note snapshots work in projects that already have a backup folder, `check.sh` catches a private file that is tracked but deleted on disk, the migration gate accepts Drizzle's layout, and the push-once command keeps the token out of the process list. The user's own rules and workflow now win over this skill's banners, checklists and approval stops.
 

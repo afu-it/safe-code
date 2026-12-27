@@ -71,7 +71,7 @@ bash <skill>/scripts/save.sh \
 Sample close-out:
 
 ```
-=== safe-code v5.2.1 session complete ===
+=== safe-code v6.0.0 session complete ===
 Run: light
 Save: local commits only; no push
 Brain: 214 lines (budget 300)
@@ -116,7 +116,7 @@ What the run does:
   `known total`.
 
 ```
-=== safe-code v5.2.1 session complete ===
+=== safe-code v6.0.0 session complete ===
 Run: light
 Git: repo found | Remote: <URL> [Bucket A] | Save: local commit only; no push | Commits: pending — run /safe-code --save
 Brain: 214 lines (budget 300)
