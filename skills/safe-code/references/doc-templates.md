@@ -403,7 +403,7 @@ updated: <DATE>
 ### Behavior (observable when running or using it)
 - [ ] <!-- What a user/caller can see working. -->
 ### Artifacts (files exist)
-- [ ] <!-- Exact paths created or changed. -->
+- [ ] <!-- Exact paths created or changed, filled in when the work closes. -->
 ### Wiring (new code is reachable)
 - [ ] <!-- The route/import/caller that connects it — name it. -->
 - [ ] Build/typecheck/test command passes if available.
@@ -469,6 +469,10 @@ _<DATE> <TIME>_ · run_start: <HEAD sha at Step 3a; commits after it that this r
      States: [ ] todo · [~] active · [x] done after verification ·
      [p] parked: needs approval (open, not abandoned) · [!] abandoned: <reason>. -->
 - [ ] <task>  · type: <commit type> · files: <paths>
+
+## Requested
+<!-- One numbered row per outcome or constraint the user asked for, with the task that
+     observes it. Empty when the request was the bare command. -->
 
 ## Drafts
 <!-- Draft doc/context updates (Draft-Until-Save) — applied on /safe-code --save.
@@ -606,7 +610,7 @@ _<DATE>_
 ## Surgical Change Rules
 - Touch only lines that directly fix the task — nothing else
 - Match existing style: quotes, spacing, naming, indent — even if you'd do it differently
-- Do NOT add type hints, docstrings, or comments unless explicitly asked
+- Do NOT add comments or docstrings the task does not need
 - Do NOT reformat adjacent code while fixing something
 - Do NOT refactor things that aren't broken
 - Unrelated issues found → draft BACKLOG.md entry in SESSION.md, do not fix silently
@@ -615,7 +619,11 @@ _<DATE>_
 Test: Can every diff line be justified by the task? If not, revert it.
 
 ## Flagged Dead Code
-<!-- Structured entries below. Requires explicit user approval before deletion in Execute mode. -->
+<!-- Structured entries below. Medium entries need explicit user approval before deletion;
+     High entries go only through an audit run's Execute step. -->
+
+## Graveyard
+<!-- One line per executed removal, with its restore pointer. Never deleted. -->
 
 ## Pitfalls
 <!-- Things that broke before or are easy to get wrong -->

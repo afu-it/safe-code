@@ -8,11 +8,13 @@ version: "5.2.0"
 
 Set up and keep a project brain, resume saved work, and — when asked — run a complete repo hygiene pass. Think before acting, decide independently, and ask only when a decision is irreversible or intent is genuinely unclear. Apply `$senior-dev` discipline throughout.
 
+**The user's own setup wins.** Their current message, their `CLAUDE.md` / `AGENTS.md` / rules files, and a workflow they already run (playbooks, a todo tool, a reply style) outrank this skill's banners, Reasoning blocks, checklists, and approval stops on reversible work. The Safety Invariants always hold.
+
 ## Scope Rule (Read This First)
 
 **Everything operates inside the current project root only.**
 
-- Never read or write outside it; never use `~/` or any home path (`<project-root>/.safe-code/ACTIVE.md`, never `~/.safe-code/ACTIVE.md`).
+- Never write outside it; session files never go to a home path (`<project-root>/.safe-code/ACTIVE.md`, never `~/.safe-code/ACTIVE.md`). Outside it, read only skills and instructions the user's setup loads.
 - Project root = the nearest directory holding `.safe-code/` (walking up, never above the git toplevel), else the git toplevel (`references/monorepo.md`).
 - codegraph's index lives only in `<project-root>/.codegraph/`. Never edit global agent/MCP config yourself.
 - **Two user-granted exceptions:** (1) the Save Bridge may *append* to the single absolute `diary_path` in `user-preferences.md` (or `.local.md`) — append-only, existence check only, never read, created, or committed; (2) only after the user's explicit **yes** to the codegraph install question, `codegraph install --target <this agent> --location global --yes` may wire the MCP server into the running agent alone (never `--target all`).
@@ -125,9 +127,9 @@ The session's **first** reply starts with one banner line: `[safe-code: brain lo
 - `--explain` | `explain` | the same ask in any language -> explain mode (read-only)
 - `--codegraph` | `codegraph` | `graph` -> build mode; trailing text -> query mode (read-only); `--graphify` | `graphify` -> alias, print "`--graphify` is now `--codegraph`"
 - `fresh pass` | `fresh setup` | `ignore saved state` -> force a fresh pass
-- unrecognized -> plain `/safe-code` with the text as the user's request; note the form received. Never refuse because of the prefix.
+- unrecognized -> plain `/safe-code` with the text as the user's request.
 
-**Flag-only shorthand:** with `.safe-code/` present, a bare flag message (`--save`, `--continue`, `--audit`, `--explain`, `--codegraph`/`--graphify` [+ question]) is that mode. Bare *words* (`save`, `continue`) are NOT claimed — they may belong to another assistant — unless context makes the intent clear. Print canonical `/safe-code --<mode>` forms.
+**Flag-only shorthand:** with `.safe-code/` present, a bare flag message (`--save`, `--continue`, `--audit`, `--explain`, `--codegraph`/`--graphify` [+ question]) is that mode. Bare *words* (`save`, `continue`) are NOT claimed unless context makes the intent clear. Print canonical `/safe-code --<mode>` forms.
 
 ## Run Modes (setup, light, audit)
 
@@ -213,7 +215,7 @@ Read the brain back in plain language. **Read-only: no edits, commits, save, hel
 
 - **Build** (no argument): `codegraph init -y` (no index) or `codegraph sync`, then `codegraph status`; harvest into the brain, draft-until-save.
 - **Query** (`--codegraph "<question>"`): read-only — `codegraph explore "<question>"` (or the `codegraph_explore` MCP tool), answer in plain language, change nothing. No index -> say so, offer build mode.
-- **Install:** missing CLI -> ask ONCE (supply-chain decision; answer recorded in `user-preferences.md`). Yes -> the three commands in the reference, in order (unknown host -> skip the agent wiring, print it). Decline or non-interactive -> print the commands, run none; never pipe a remote script to a shell. Telemetry opt-out printed once.
+- **Install:** missing CLI -> ask ONCE (supply-chain decision; answer recorded in `user-preferences.md`), then follow the reference. Decline or non-interactive -> print the commands, run none.
 - `.codegraph/` ignores itself; `--save` stages only `.codegraph/.gitignore`. MCP wired -> the graph auto-syncs on file changes; otherwise every run starts with `codegraph sync` (failure -> `Graph: stale (sync failed)`, never blocks). First index: Step 3f.
 
 > **Layer 3 Trigger:** On any `--codegraph` invocation, read `references/graph-integration.md`.
@@ -232,7 +234,7 @@ Every run keeps a visible checklist in `SESSION.md ## Task List`. HARD RULE: eve
 
 > **Layer 3 Trigger:** Before writing check annotations, or closing a task on test, scan, or smoke evidence, read `references/verification.md` (Task Checks, Test Runs).
 
-**Decisions and output size** follow `$senior-dev`. Binding minimum: irreversible, Low confidence, or blast radius > 10 files -> stop and show options; reversible + High confidence + technical + discoverable -> act and log the reasoning; Medium candidates are never asked about (Medium Auto-Promotion Rule). Steps 3–5 emit one Reasoning block shape — full only when risky, non-default, or surprising, else `Reasoning: <decision> — <why> (reversible: yes)`. Ceremony compresses output, never verification.
+**Decisions and output size** follow `$senior-dev`. Binding minimum: irreversible or Low confidence -> stop and show options; reversible + High confidence + technical + discoverable -> act and log the reasoning, a change over 10 files in verified slices; Medium candidates are never asked about (Medium Auto-Promotion Rule). Steps 3–5 emit one Reasoning block shape — full only when risky, non-default, or surprising, else `Reasoning: <decision> — <why> (reversible: yes)`. Ceremony compresses output, never verification.
 
 > **Layer 3 Trigger:** Before emitting a full Reasoning block, or when unsure how much to print, read `$senior-dev` (Decision Framework, Reasoning Format, Proportional Ceremony).
 
@@ -297,7 +299,7 @@ So any agent can read real context afterwards and not hallucinate, the **first**
 
 > **Layer 3 Trigger:** Before writing or reporting a bridge, read `references/doc-templates.md` (Provider Bridge Files).
 
-**Session Hook Offer (opt-in, Claude Code only).** Under Claude Code in a git project, while neither a safe-code reminder hook in `.claude/settings.local.json` nor a recorded decline exists -> offer the `SessionStart` hook running the shipped `scripts/save-reminder.sh` (brain brief + a reminder when work was left unsaved; never commits, saves, or blocks). Accepted -> merge into `.claude/settings.local.json` only. Declined -> draft `save-reminder hook: declined (<reason>)` into `user-preferences.md`; never re-offer. **Non-interactive run** -> no offer, nothing recorded, reference not loaded. An older safe-code entry under `Stop` -> report it and offer the `SessionStart` replacement (same rules).
+**Session Hook Offer (opt-in, Claude Code only).** In a git project with neither a safe-code reminder hook in `.claude/settings.local.json` nor a recorded decline -> offer the `SessionStart` hook that runs `scripts/save-reminder.sh` (brain brief + unsaved-work reminder; never commits, saves, or blocks). Never re-offer after a decline. **Non-interactive run** -> no offer, nothing recorded. An older safe-code entry under `Stop` -> report it and offer the replacement.
 
 > **Layer 3 Trigger:** Only when the offer (or the `Stop` replacement) can actually be answered — an interactive session — read `references/save-reminder-hook.md`.
 
@@ -309,7 +311,7 @@ So any agent can read real context afterwards and not hallucinate, the **first**
 
 > **Layer 3 Trigger:** When creating or reconciling scaffold files, read the sections of `references/doc-templates.md` for the files that are missing (its section guide says which), and `references/agents-md-authoring.md` (its section guide likewise) when writing `AGENTS.md`. `references/examples.md` only when unsure what a good run looks like.
 
-**1c. Confirm Initialization.** Print a compact init report: project root + `.safe-code/`; `AGENTS.md` (created|exists|populated); the host's bridge (created|exists|appended|not needed|snippet printed; undetectable host -> `AGENTS.md` only + the two-exceptions line); `.safe-code/`, `context/`, `feature-specs/`, `current-issues.md` (gitignored), the six session files (created|exists|migrated); legacy outcome. End with: `All paths inside project root. Proceeding.`
+**1c. Confirm Initialization.** Print a compact init report: project root, then each scaffold path as created | exists | populated | migrated, the host's bridge (or `not needed`; undetectable host -> `AGENTS.md` only + a line naming Claude Code and Gemini CLI), and the legacy outcome.
 
 ## Step 2: Load Context + Detect Session Mode
 
@@ -415,7 +417,7 @@ Once per session, before the first commit or any output that mentions pushing: c
 
 ## Step 3g: Auto Helper Routing
 
-`/safe-code` decides which helpers run; the user never runs them manually.
+`/safe-code` decides which helpers run. `$name` means `../<name>/SKILL.md` beside this skill's folder: read that file when the host does not offer the helper as a skill. A workflow the user already runs for the same job (review, debugging, refactoring) replaces the helper.
 
 | Condition | Auto action |
 |---|---|
@@ -458,8 +460,7 @@ Runs per Profile Effects (findings-only on every setup run). Repo-controlled age
 
 ```
 - Multiple valid interpretations of "dead" for any candidate? → if yes, default Mode B
-- Blast radius > 10 files?                                   → stop, report first
-- Graph impact radius > 10 files?                             → stop, report first
+- Blast radius or graph impact > 10 files?                   → stop, report first
 - Any candidate in a recently modified file (git log)?       → flag, extra caution
 - Can every planned step be verified with a command?         → if no, default Mode B
 ```

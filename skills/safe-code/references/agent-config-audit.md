@@ -109,4 +109,4 @@ Info   -> normal local-only config, scoped permissions, known MCP servers
 
 ## Vendor CLI credentials (warn and ask — not a scan)
 
-Before running a vendor CLI's `login` / `auth` / `keys add` (deploy, cloud, database, or payment CLIs) in any step, check where that CLI stores the credential (a plaintext file in the home directory, the OS keychain, or a project file) and prefer an environment variable or the CLI's token flag when it supports one. Warn the user and ask before proceeding; never move, delete, or rewrite a credential store (Scope Rule — anything outside the project root is the user's).
+Before running a vendor CLI's `login` / `auth` / `keys add` (deploy, cloud, database, or payment CLIs) in any step, check where that CLI stores the credential (a plaintext file in the home directory, the OS keychain, or a project file) and prefer an environment variable or the CLI's token flag when it supports one. Tell the user what it will store and let them run the command themselves; never move, delete, or rewrite a credential store (Scope Rule — anything outside the project root is the user's).
