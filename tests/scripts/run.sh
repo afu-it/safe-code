@@ -627,6 +627,17 @@ t "hook: no git -> valid JSON" json_ok "$LAST_OUT"
 t "hook: no git, [~] -> systemMessage" json_has "$LAST_OUT" systemMessage
 t "hook: no git -> no freshness line" hasnt "$(json_ctx "$LAST_OUT")" 'Brain freshness'
 
+# S9: the hook never writes to the repo, not even git's index cache
+mkrepo
+brain
+printf 'code\n' >app.txt
+commit
+sleep 1
+touch app.txt .safe-code/ACTIVE.md
+BEFORE="$(sha .git/index)"
+hook
+t "hook: .git/index left unchanged" same "$(sha .git/index)" "$BEFORE"
+
 # =============================================================================
 section "tracker and session brief consistency"
 t "tracker freshness regression suite" "$SH" "$REPO/tests/check-freshness.sh"

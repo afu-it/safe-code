@@ -50,6 +50,8 @@
 #   Hook payload on stdin naming an event other than SessionStart (e.g. an
 #   older `Stop` wiring) -> silent exit 0.
 set -u
+# plain `git status` rewrites .git/index, which can block a git command in another session
+export GIT_OPTIONAL_LOCKS=0
 
 PLAIN=0
 BRIEF=1
