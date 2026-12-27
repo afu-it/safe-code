@@ -62,6 +62,41 @@ class Public(unittest.TestCase):
 
 
 
+class Version(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+        for name in ('README.md','CHANGELOG.md'):
+            shutil.copy(ROOT/name,self.root/name)
+        for name in ('SKILL.md','references/examples.md'):
+            target = self.root/'skills/safe-code'/name
+            target.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copy(ROOT/'skills/safe-code'/name,target)
+
+    def version(self, code):
+        result = subprocess.run(['bash',ROOT/'scripts/check-version.sh',self.root],
+                                stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        self.assertEqual(result.returncode,code,result.stdout)
+
+    def test_removed_mention(self):
+        self.version(0)
+        readme = self.root/'README.md'
+        text = readme.read_text()
+        for old in ('badge/version-','# safe-code v',"## What's New"):
+            readme.write_text(text.replace(old,'gone '))
+            self.version(1)
+        readme.write_text(text)
+        self.version(0)
+
+    def test_missing_changelog_entry(self):
+        log = self.root/'CHANGELOG.md'
+        lines = log.read_text().splitlines()
+        lines.remove(next(l for l in lines if l.startswith('**v')))
+        log.write_text('\n'.join(lines))
+        self.version(1)
+
+
 class Installed(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
