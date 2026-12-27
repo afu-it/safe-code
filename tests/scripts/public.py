@@ -67,6 +67,27 @@ class Installed(unittest.TestCase):
         self.migrate('--apply')
         self.assertEqual((self.dest/'ACTIVE.md').read_text(),'legacy')
 
+    def test_package_root(self):
+        # check.sh names a package's legacy folder, so migrate.sh must look there too
+        subprocess.run(['git','init','-q',self.project],check=True)
+        package = self.project/'pkg'
+        (package/'.safe-code').mkdir(parents=True)
+        (package/'.agents').mkdir()
+        (package/'.agents/ACTIVE.md').write_text('package')
+        self.project = package
+        self.migrate('--apply')
+        self.assertEqual((package/'.safe-code/ACTIVE.md').read_text(),'package')
+        self.assertEqual((self.old/'ACTIVE.md').read_text(),'legacy')
+
+    def test_linked_entry_point(self):
+        (self.old/'ACTIVE.md').unlink()
+        (self.project/'CLAUDE.md').write_text('notes')
+        (self.project/'AGENTS.md').symlink_to('CLAUDE.md')
+        self.migrate()
+        (self.old/'ACTIVE.md').write_text('legacy')
+        self.migrate('--apply',code=1)
+        self.assertFalse(self.dest.exists())
+
     def test_wrong_project(self):
         for arg in ['missing','--unknown','']:
             self.migrate('--apply',arg,code=1)

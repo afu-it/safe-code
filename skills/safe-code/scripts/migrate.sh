@@ -82,18 +82,22 @@ move() { printf "  %s[move]%s %s\n" "$C_OK" "$C_RST" "$1"; }
 skip() { printf "  %s[skip]%s %s\n" "$C_ERR" "$C_RST" "$1"; }
 info() { printf "  %s%s%s\n" "$C_DIM" "$1" "$C_RST"; }
 
-# ---- locate project root (same anchoring strategy as check.sh) --------------
+# ---- locate project root (same rule as check.sh, references/monorepo.md) ------
 find_root() {
 	if [ "${1:-}" != "" ] && [ -d "$1" ]; then
 		(cd "$1" && pwd)
 		return
 	fi
-	if command -v git >/dev/null 2>&1 && git rev-parse --show-toplevel >/dev/null 2>&1; then
-		git rev-parse --show-toplevel
+	local dir top=""
+	dir="$(pwd -P)"
+	command -v git >/dev/null 2>&1 && top="$(git rev-parse --show-toplevel 2>/dev/null)"
+	if [ -n "$top" ]; then
+		while [ ! -d "$dir/.safe-code" ] && [ "$dir" != "$top" ] && [ "$dir" != "/" ]; do
+			dir="$(dirname "$dir")"
+		done
+		if [ -d "$dir/.safe-code" ]; then echo "$dir"; else echo "$top"; fi
 		return
 	fi
-	local dir
-	dir="$(pwd)"
 	while [ "$dir" != "/" ]; do
 		if [ -f "$dir/AGENTS.md" ] || [ -d "$dir/.safe-code" ] || [ -f "$dir/.agents/ACTIVE.md" ] ||
 			[ -f "$dir/.agents/SESSION.md" ]; then
@@ -118,14 +122,6 @@ LEGACY_DIRS=(
 	".agents"
 )
 
-# Refuse ambiguous paths before reading markers or moving any files.
-for path in .safe-code .safe-code/context .safe-code/context/feature-specs \
-    .gitignore AGENTS.md context context/feature-specs "${LEGACY_DIRS[@]}"; do
-	if [ -L "$path" ] || [ -L "${path%%/*}" ]; then
-		warn "linked migration path — review manually"
-		exit 1
-	fi
-done
 if [ "$APPLY" -eq 1 ]; then
 	for path in .gitignore.safe-code.bak AGENTS.md.safe-code.bak; do
 		if [ -e "$path" ] || [ -L "$path" ]; then
@@ -244,6 +240,16 @@ if [ "${#FOUND[@]}" -eq 0 ] && [ "$V3_CONTEXT" -eq 0 ]; then
 	pass "no legacy layouts found — nothing to migrate"
 	exit 0
 fi
+
+# Something will move, so refuse linked paths before the first write. A linked
+# AGENTS.md in a project with nothing to migrate is not a problem.
+for path in .safe-code .safe-code/context .safe-code/context/feature-specs \
+	.gitignore AGENTS.md context context/feature-specs "${LEGACY_DIRS[@]}"; do
+	if [ -L "$path" ] || [ -L "${path%%/*}" ]; then
+		warn "linked migration path — review manually"
+		exit 1
+	fi
+done
 
 # ---- migrate ----------------------------------------------------------------
 PLANNED=()
