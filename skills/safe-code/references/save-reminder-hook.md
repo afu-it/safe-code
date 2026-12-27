@@ -9,7 +9,7 @@
 ## What the hook does (for the offer text)
 
 A `SessionStart` hook (matcher `startup|resume`) runs the shipped `scripts/save-reminder.sh`.
-Read-only, always exit 0, no network, well under 300 ms; never commits, saves, or blocks.
+Read-only (git's index included), always exit 0, no network, usually well under a second even in a large repo; never commits, saves, or blocks.
 
 - **Brief** (when `.safe-code/` exists, ≤ 15 lines, each ≤ 180 chars) into the agent's context:
   the `AGENTS.md` one-liner, `ACTIVE.md` `next_action:`, the Open Questions count + top 2, and a

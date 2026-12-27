@@ -33,7 +33,7 @@ Then type `/safe-code` in your agent. That is the whole setup.
 
 ## About
 
-safe-code is one orchestrator skill plus seven small helper skills. It is plain text and three bash scripts: no service, no account, no API key, and no network calls of its own. It works in any project and with any agent that loads skills.
+safe-code is one orchestrator skill plus seven small helper skills. It is plain text and a few local scripts (bash, two in Python 3): no service, no account, no API key, and no network calls of its own. It works in any project and with any agent that loads skills.
 
 It is built for people who work with coding agents every day and are tired of two things: explaining the project again in every chat, and finding out later that the agent guessed.
 
