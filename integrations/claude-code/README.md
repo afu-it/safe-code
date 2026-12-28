@@ -6,7 +6,7 @@ optional `SessionStart` hook handles both:
 
 - **Brief (to the agent)** — a short (at most 15 lines) summary of the project brain is
   added to Claude's context at session start: the project one-liner, the last session's next
-  action, open questions, and a warning when commits landed since the brain was last synced.
+  action, open questions, and each note line that names a file or folder gone since the last save.
 - **Reminder (to you)** — a one-line notice when the previous session left safe-code work
   unsaved.
 
@@ -56,7 +56,8 @@ optional `SessionStart` hook handles both:
   unsaved. Plain-text stdout from a `SessionStart` hook would go to Claude's context only,
   which is why the script prints JSON.
 - The brief reads only a few headings: the `AGENTS.md` project line, `ACTIVE.md`
-  `next_action:`, `progress-tracker.md` Open Questions and its sync stamp, and git history.
+  `next_action:`, and `progress-tracker.md` Open Questions. It also checks the paths that your
+  notes name against git, and stays silent when every one still exists.
   It never reads `current-issues.md` or `SESSION.md` content, so it carries no secrets.
 - No `.safe-code/` folder: it prints nothing. It always exits 0 and runs in well under a second.
 - It reads the hook payload on stdin; when `hook_event_name` is anything other than

@@ -1,6 +1,7 @@
 """Offline release checks in isolated project trees."""
 import base64
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import shutil
@@ -95,6 +96,15 @@ class Version(unittest.TestCase):
         lines.remove(next(l for l in lines if l.startswith('**v')))
         log.write_text('\n'.join(lines))
         self.version(1)
+
+
+class Guide(unittest.TestCase):
+    def test_every_shipped_script_is_listed(self):
+        section = (ROOT/'CLAUDE.md').read_text().split('### Shipped scripts\n')[1].split('\n## ')[0]
+        listed = re.findall(r'^- `([^`]+)`', section, re.M)
+        folder = [p.name for p in (ROOT/'skills/safe-code/scripts').iterdir()
+                  if p.is_file() and p.name != '.DS_Store']
+        self.assertEqual(sorted(listed), sorted(folder))
 
 
 class Installed(unittest.TestCase):

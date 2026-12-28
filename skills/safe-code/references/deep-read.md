@@ -98,9 +98,8 @@ knows is an Open Question until they answer it (`[user-confirmed: <date>]`).
 - **Stale test:** `git diff --name-only <synced>..HEAD -- <covers>` prints anything -> the note
   is stale. A stale note is still a lead; say `module note stale since <sha>` when relying on it.
 - **On `--save`:** every module this run edited gets its note refreshed from what was read this
-  run and re-stamped `synced: <HEAD>`; this is part of the save, not optional. Stale notes for
+  run and named under `--notes` (`save.sh` re-stamps `synced:`); this is not optional. Stale notes for
   modules this run did not touch are left alone and counted.
-- **On `--audit`:** refresh every stale note (re-read the changed files only), most-used first.
 - A deleted module -> its note is removed with a Graveyard entry; a renamed one -> `git mv`.
 - Team mode: notes are shared brain (committed); one fact per line keeps merges small.
 

@@ -1,11 +1,10 @@
 # safe-code reference: multi-session safety
 
 > Loaded on demand (Layer 3) at Step 3a when another session may share this checkout,
-> before `--save` stages anything while one might, and before any git command that rewrites
-> the working tree or reads an old commit (Safety Invariants). The binding rules — `--save`
-> stages only this run's paths (Atomic Commit Split Rule), unexplained changes are labelled
-> `foreign` and never reverted (Step 8) — live inline in SKILL.md; this file holds the
-> detection signals, the procedures, and the Shared-checkout rules themselves.
+> and before any git command that rewrites the working tree or reads an old commit (Safety
+> Invariants). The binding rules — `--save` names only this run's files, unexplained changes
+> are labelled `foreign` and never reverted (Step 8) — live inline in SKILL.md; this file holds
+> the detection signals, the procedures, and the Shared-checkout rules themselves.
 
 Two agent sessions in one checkout share one index, one working tree, and one `HEAD`. A
 stash, reset, checkout, or `git add -A` by one silently takes or destroys the other's work.
@@ -28,7 +27,7 @@ Any one signal is enough to report:
    claims and safe-code did not write this run.
 4. **Foreign commits** — commits in `<run_start>..HEAD` that this run did not make. At
    Step 3a record `HEAD` as `run_start: <sha>` in `SESSION.md`; re-check this signal before
-   `--save` stages anything and at Step 8. Commits before `run_start` — including the user's
+   `--save` and at Step 8. Commits before `run_start` — including the user's
    ordinary commits between sessions — are history, not another session (the Context
    Freshness drift scan handles them).
 
@@ -51,20 +50,12 @@ The one home of these rules — SKILL.md's Safety Invariants and the helper skil
 - Subagents get these rules in their dispatch prompt — they apply to every command a
   subagent runs.
 
-## Staging only this run's paths (`--save`, including the fallback)
+## Files another session also edited (`--save`)
 
-1. Path set ("paths this run touched") = every `files:` annotation in `SESSION.md` —
-   including tasks carried over from an earlier unsaved session, since their changes are
-   still uncommitted and this save is what commits them — + files safe-code wrote this run
-   (scaffold, bridges, `.gitignore`, `.codegraph/.gitignore` on its first appearance, and
-   the `.safe-code/` session files unless the brain is local-only; never the gitignored
-   `.last-save` stamp).
-2. Stage per commit group with explicit paths: `git add -- <path> …`. Never `git add -A`,
-   `git add .`, or `git commit -a`.
-3. A file both this run and another session edited: stage this run's hunks with `git add -p`
-   only when they are clearly separable; otherwise leave the file uncommitted and report it.
-4. After the last commit, re-read `git status --porcelain`; every remaining path goes on the
-   save report as `left uncommitted (not this run's): <paths>`.
+`save.sh` commits whole files, only the ones named, and lists the rest as left uncommitted. A
+file both this run and another session edited: leave it out, take it off the task's `files:` in
+`SESSION.md`, and report it. Tasks carried over from an earlier unsaved session still count as
+this run's.
 
 ## First-run WIP question (setup-adopt)
 

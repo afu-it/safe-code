@@ -7,7 +7,6 @@
 > |---|---|
 > | each `context/` file, `00-template.md` | Step 1, for that missing file |
 > | each session file (`ACTIVE.md` … `safe-refactor-code.md`) | Step 1, for that missing file |
-> | SESSION.md carry-forward | `--save` (the shape `SESSION.md` is wiped to) |
 > | `CHANGELOG.md`, `ui-context.md` | only when that lazy file is first created |
 > | `user-preferences.local.md` | team mode, or a personal value to record |
 > | Provider Bridge Files | writing or reporting a bridge |
@@ -465,7 +464,7 @@ _<DATE> <TIME>_ · run_start: <HEAD sha at Step 3a; commits after it that this r
 
 ## Task List
 <!-- Copy the canonical checklist from safe-code SKILL.md (Measure Twice, Cut Once
-     Policy): Light for light runs, Default for setup and audit runs.
+     Policy): Light for light runs, Default for setup runs.
      States: [ ] todo · [~] active · [x] done after verification ·
      [p] parked: needs approval (open, not abandoned) · [!] abandoned: <reason>. -->
 - [ ] <task>  · type: <commit type> · files: <paths>
@@ -485,32 +484,8 @@ _<DATE> <TIME>_ · run_start: <HEAD sha at Step 3a; commits after it that this r
 <!-- Notes for current step only — discard after step completes -->
 
 ## Carry Forward
-<!-- Important findings to migrate into ACTIVE.md or context docs on save -->
-```
-
-#### SESSION.md carry-forward — the shape `--save` wipes it to
-
-Everything else was applied (drafts -> their files, unfinished tasks -> `ACTIVE.md pending`,
-deferred work -> `BACKLOG.md`), so the wiped file holds no work by the save-reminder's
-definition: no `[~]` item, no `[x] … files:` task, nothing under `## Drafts`.
-
-```md
-# SESSION.md
-_<DATE> <TIME>_ · saved · run_start: -
-> Temporary working memory. Wiped to this shape on every /safe-code --save.
-> Resume state lives in ACTIVE.md (Last Session).
-
-## Working Now
-- none
-
-## Task List
-<!-- Written at the next run from the canonical checklist. -->
-
-## Drafts
-<!-- Empty after a save. -->
-
-## Carry Forward
-- <0–5 one-line notes the next session needs first (e.g. `user WIP: <paths>`, an unanswered question); else `- none`>
+<!-- 0–5 one-line notes the next session needs first (e.g. `user WIP: <paths>`, an unanswered
+     question). `save.sh` keeps this section and wipes the rest. -->
 ```
 
 ---
@@ -619,8 +594,8 @@ _<DATE>_
 Test: Can every diff line be justified by the task? If not, revert it.
 
 ## Flagged Dead Code
-<!-- Structured entries below. Medium entries need explicit user approval before deletion;
-     High entries go only through an audit run's Execute step. -->
+<!-- Structured entries below. Nothing is deleted unless the user asks;
+     an entry that is not High also needs explicit approval. -->
 
 ## Graveyard
 <!-- One line per executed removal, with its restore pointer. Never deleted. -->

@@ -13,16 +13,15 @@ abandoned, `[p]` parked, or `[ ]`/`[~]` open task (except `Save final docs/conte
 for them, what needs them, and one next step — `references/plain-talk.md`. It re-tells the banner
 and never replaces a line of it. Bad news goes in its first two sentences.
 
-**Compression** (Proportional Ceremony): on light, Orientation, and routine-resume runs omit lines
-whose value is `none`, `skipped: not in scope`, `skipped: routine resume`, or `not needed`. Always
+**Compression** (Proportional Ceremony): on light, fresh-setup, and routine-resume runs omit lines
+whose value is `none`, `skipped: routine resume`, or `not needed`. Always
 keep the header and the Run, Git/Remote/Save/Commits, Brain, and Task list lines.
 
 ```
 === safe-code v<version> session complete ===
 
 Project root: <path>  ·  Safe-code folder: <project-root>/.safe-code/
-Run: <setup (fresh) | setup (adopt) · Coverage: ~N% | light | audit> · profile: <Orientation | Audit | Cleanup | n/a> · mode: <A | B | C | n/a>
-        (light: "hygiene pass skipped (light run; /safe-code --audit runs it)")
+Run: <setup (fresh) | setup (adopt) · Coverage: ~N% | light>
 Session type: <fresh | resumed from <saved_at>>
 Graph:  codegraph <ready | stale | unavailable | partial> | files: <n> | nodes: <n> | edges: <n>
 
@@ -41,7 +40,6 @@ Loaded: L1 <entry slices> | L2 <resume files or none> | L3 <detail files loaded 
 Decisions: <list>
 Removed:   <list>
 Flagged:   <list>
-Config audit: <clean | High: n, Medium: n | skipped: not in scope>
 Context self-test: <result line, references/first-run.md (Result format) | skipped: routine resume>
 Refactors: <summary>
 Review:    <review-changes run | skipped: docs-only | unavailable fallback>
@@ -57,7 +55,7 @@ Unverified: <none | each `unverified:` claim with how to check it — nothing wa
 Surprises: <none | n — each as predicted vs observed, and what was learned>   (omit when no prediction was made)
 Out-of-scope touches: <none | this run's unclaimed files — config, hooks, skill or agent files first | foreign: <paths> (not this run's; never reverted)>
 Follow-up saved for next `/safe-code --continue`: <list>
-Worth asking next: <1–2 questions from Open Questions or audit findings — omit if none>
+Worth asking next: <1–2 questions from Open Questions or findings — omit if none>
 
 Run /safe-code --save to commit and close this session.
 ```

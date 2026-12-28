@@ -1,8 +1,8 @@
 # safe-code reference: plain talk (the summary a non-coder can act on)
 
-> Loaded (Layer 3) right before the Step 8 summary is printed, and at the start of
-> `/safe-code --explain`. The binding rules — a plain summary comes first, the banner keeps its
-> exact lines — live in SKILL.md (Step 8, `--explain`); this file holds how to write it.
+> Loaded (Layer 3) right before the Step 8 summary is printed. The binding rules — a plain
+> summary comes first, the banner keeps its exact lines — live in SKILL.md (Step 8); this file
+> holds how to write it.
 
 The banner is a record for the next agent and for people who read logs. The person who typed the
 command needs something else first: what happened, what it means for them, and what to do next,
@@ -23,7 +23,7 @@ safe-code does not bundle or call it.
    copied as it is. Simplify the sentence around a fact, never the fact.
 4. **Everyday words.** No term the reader would have to look up. When one is unavoidable, say
    what it is in everyday words first, then the term once: "the saved copy of your work (a
-   commit)". Never an internal label alone (`Bucket C`, `mode: C`, `Orientation`, `[p]`).
+   commit)". Never an internal label alone (`Bucket C`, `setup (adopt)`, `[p]`).
 5. **Friend to friend.** Casual and direct ("ok so…", "basically…", "the one thing to do now…").
    A touch of warmth, never a performance, never a joke at the reader's expense.
 6. **The user's language.** Written in the language the user writes in, in the register they
@@ -52,33 +52,19 @@ all of them.
 Before / after:
 
 ```text
-Before:  Run: setup (adopt) · Coverage: ~40% · profile: Audit · mode: C
-         Flagged: 2 dead-code candidates (findings only)
+Before:  Run: setup (adopt) · Coverage: ~40%
          Unverified: npm run build — check: npm install, then run it
 
 After:   Ok so, your project now has a memory: any coding agent that opens it will read the
          same notes instead of starting from zero. This is a big project, so I read the main
-         parts first (about 40% of it); the rest gets read when your work reaches it. I found
-         2 pieces of code nothing seems to use and removed nothing. One thing I could not
-         check: whether `npm run build` passes, because that needs `npm install` first, which
-         is your call. Next: type `/safe-code --save` to keep all of this.
+         parts first (about 40% of it); the rest gets read when your work reaches it. One
+         thing I could not check: whether `npm run build` passes, because that needs
+         `npm install` first, which is your call. Next: type `/safe-code --save` to keep all
+         of this.
 ```
-
-## `--explain`
-
-The whole briefing is written this way: short plain paragraphs, no form, no labels. Cover, in
-this order, what the project does and who it is for; what it is built with, in everyday words;
-where it stands now; what is in progress and the next step; and what is still unknown. A
-section with nothing to say is left out, not filled.
-
-- It re-tells the brain. A fact the brain does not hold is not added; a gap is named as a gap
-  ("the notes do not say who uses this").
-- A term from the brain that a non-coder would not know gets its everyday meaning the first
-  time it appears.
-- The brain disagrees with the code -> the code wins; say so in one plain sentence.
 
 ## Elsewhere
 
 The `plain:` recap in `LOG.md` and the Save Bridge block follow rules 1–4 in one line.
-Questions put to the user (the codegraph install question, a Mode B plan, the adopt
+Questions put to the user (the codegraph install question, a removal plan, the adopt
 questions) follow rules 3–6: say what will happen and what a yes changes, before the command.
