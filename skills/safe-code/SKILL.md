@@ -1,7 +1,7 @@
 ---
 name: safe-code
 description: "Use whenever the user invokes /safe-code or any wrapper of it (/skill:safe-code, /skills safe-code, $safe-code, @safe-code, or bare safe-code), including --continue to resume saved work and --save to finalize docs and commit. Also use for first-time project setup, or restoring project context or session memory."
-version: "5.2.1"
+version: "6.0.0"
 ---
 
 # Safe Code
@@ -34,17 +34,16 @@ Set up and keep a project brain, and resume saved work. Think before acting, dec
 
 ## Six-File Save Rule
 
-Every `/safe-code --save` MUST update all six session files in `.safe-code/` — no "nothing changed" skips:
+Every `/safe-code --save` writes all six session files in `.safe-code/`. You write what changed in five of them; `scripts/save.sh` refreshes the date in the others, wipes `SESSION.md`, and refuses the save when one is missing:
 
-| File | Always written on save |
+| File | You write |
 |---|---|
 | `ACTIVE.md` | Last Session block, pending list, `next_action` |
-| `SESSION.md` | Wiped to the carry-forward template (`references/doc-templates.md`, SESSION.md carry-forward), fresh date stamp |
 | `LOG.md` | One typed entry, newest at top, with a `plain:` one-line recap a non-coder can read |
-| `BACKLOG.md`, `MEMORY.md` | Drafted items applied; otherwise refresh the `_<DATE>_` stamp |
-| `safe-refactor-code.md` | Flagged candidates + Graveyard entries (real commit hashes) applied; otherwise refresh the stamp |
+| `BACKLOG.md`, `MEMORY.md` | Drafted items, if any |
+| `safe-refactor-code.md` | Flagged candidates + Graveyard entries, if any |
 
-A stamp never covers an unfilled template placeholder (fill, delete, or make it an Open Question; templates-by-design exempt). Before reporting done, verify all six in the commit diff; files not committed — local-only brain, team-mode per-developer files, or nothing committed at all (team adopt on the default branch) — are verified by their fresh date stamp on disk.
+A date never covers an unfilled template placeholder (fill, delete, or make it an Open Question; templates-by-design exempt).
 
 ## Doc Structure
 
@@ -168,34 +167,25 @@ Resume with full context — a light run. Legacy layout -> migrate before loadin
 
 ```
 0. Legacy setup config found -> Legacy Layout Migration first, so the save lands in .safe-code/
-1. Review SESSION.md drafts; 2. apply approved context/doc updates (incl. parked plans);
-   .safe-code/CHANGELOG.md only for releasable changes (created on the first one)
-3. Ensure a local git repo exists when the repo state allows it
-4. Atomic commits of this run's paths outside .safe-code/, each with the `Safe-Code: <version>` trailer
-   (first save after setup-adopt -> branch rule first, references/adopt.md)
-5. Retro -> `retro:` items in BACKLOG.md; nothing found, nothing written
-6. Stamp only now, so it covers step 4: progress-tracker.md safe summary; last_synced_commit = HEAD, context_synced_at = today, last_synced_branch = git symbolic-ref --short -q HEAD (use - if detached or unavailable); edited module notes: synced = HEAD
-7. Update ALL SIX session files (untracked or local-only -> back up each first): ACTIVE.md ·
-   SESSION.md (carry-forward template) · LOG.md (typed entry + `plain:`, then trim) · BACKLOG.md ·
-   MEMORY.md · safe-refactor-code.md — then touch .safe-code/.last-save (empty, gitignored)
-8. Last commit: the .safe-code/ files (none when the brain is local-only)
-9. Save Bridge: `diary_path:` declared and the file exists -> append one block
-10. Report commit hashes + types + local-only status + paths left uncommitted (not this run's) + next action
+1. No git repo yet -> create a local one when the repo state allows it
+2. Write the notes: apply the SESSION.md drafts to their files (incl. parked plans), then the
+   Six-File Save Rule table and a Retro (`retro:` items in BACKLOG.md; nothing found, nothing
+   written). .safe-code/CHANGELOG.md only for releasable changes (created on the first one)
+3. Remove what you applied from SESSION.md ## Drafts; leave the rest of the file to the script
+4. Run the bundled scripts/save.sh once, with every file this run touched:
+     bash <skill>/scripts/save.sh --commit "<type: subject>" <file>... [--commit ...] --notes <file>...
+5. Report what it printed: commits, brain status, files left uncommitted, next action
 ```
 
-LOG.md over 200 lines -> compress entries older than 7 days into one `## Archived Summary` block; never delete information.
+The script checks everything, makes the commits in the order given, stamps the notes, wipes `SESSION.md`, commits the notes last, and appends the Save Bridge block. Exit 2 = refused, nothing changed; exit 1 = stopped partway. Either way fix the printed cause and run the same command again. Never do its steps by hand, and never work around a refusal. `save.sh --help` prints the full contract; there is no need to read the source.
 
-> **Layer 3 Trigger:** On `--save` (and only then), read `references/save-procedure.md`: split procedure, commit types, backup + line-count check, Last Session shapes, LOG trim, sync table, Session-File Discipline, Graveyard hashes, Retro categories, Save Bridge steps.
+**Splitting.** One `--commit` per task in task order (`type: subject` and `files:` from its annotation), then `AGENTS.md` and root scaffold (bridges, `.gitignore`) as their own `chore:`/`docs:` group. Changes that cannot be separated -> one `--commit` for all of them and a `LOG.md` note `atomic split skipped: <reason>`. First save after setup-adopt -> branch rule first (`references/adopt.md`).
 
-**Atomic Commit Split Rule.** One save = **several atomic commits**: code/behavior tasks first in task order (`type: subject` from each annotation), then `AGENTS.md` and root scaffold (bridges, `.gitignore`) as their own `chore:`/`docs:` group, then ONE final `docs: sync .safe-code session files` commit, never mixed with code. Never `--no-verify`; no re-verification between commits. Every safe-code commit ends with the trailer `Safe-Code: <version>` (`git commit -m "<type: subject>" -m "Safe-Code: <version>"`) — how the Context Freshness Check tells safe-code's commits from drift.
+**Only this run's files.** Name each file this run touched, carried-over tasks included. A file another session also edited is committed whole or not at all: leave it out, take it off the task's `files:`, and report it.
 
-Stage **only paths this run touched** — every `files:` annotation in `SESSION.md` (carried-over tasks included) plus files safe-code wrote — by explicit path; never `git add -A`, `git add .`, or `commit -a`. Unclaimed dirty paths go on the report as `left uncommitted (not this run's)`. Overlapping hunks, a thin task list, or unseparable changes -> ONE commit of this run's paths outside `.safe-code/`, then the docs commit + `LOG.md` note `atomic split skipped: <reason>`. Splitting never fails or blocks the save.
+> **Layer 3 Trigger:** On `--save` (and only then), read `references/save-procedure.md`: commit types, Last Session shapes, LOG trim, sync table, Session-File Discipline, Retro categories.
 
-> **Layer 3 Trigger:** Before staging anything while another session may share the checkout, read `references/multi-session.md` (Staging only this run's paths).
-
-**Local-Only Brain.** `git check-ignore -q --no-index .safe-code/` or `git check-ignore -q --no-index .safe-code/context/` succeeds -> the brain is **local-only** (the second form catches `.safe-code/*`; `--no-index` catches an ignored-but-tracked brain). Ignoring only per-developer session files (e.g. `SESSION.md`) is team mode. Still tracked (`git ls-files .safe-code` non-empty) -> print `git rm -r --cached .safe-code` (never run it). `--save` on a local-only brain writes all six files on disk, commits code and scaffold only, and the `Brain:` line adds `local-only (gitignored)`. Whenever `.safe-code/` is untracked or ignored, `--save` backs up each session file to `.safe-code/backups/` and re-counts lines: a file that shrank by more than half with no task explaining it -> stop, restore, report.
-
-**Save Bridge Rule.** `## Save Bridge` with `diary_path: <absolute path>` in `user-preferences.md` (or `.local.md`, which wins) -> after the commits, append **one** dated block (project, `plain:` recap, hashes, `next_action`). Never create (absent -> `Save bridge: skipped (file not found)`), read, or commit it; no secrets or raw output; outside the Six-File rule.
+**Local-Only Brain.** `.safe-code/` or `.safe-code/context/` gitignored -> the brain is **local-only**, even while git still tracks it: the script stamps the notes on disk, commits code and scaffold only, and prints the `git rm -r --cached .safe-code` hint when it applies (never run it). The `Brain:` line adds `local-only (gitignored)`. Ignoring only per-developer session files (e.g. `SESSION.md`) is team mode.
 
 **Draft-Until-Save Rule.** Draft updates to `.safe-code/context/*.md`, `AGENTS.md`, `.safe-code/CHANGELOG.md`, and continuity docs under `SESSION.md ## Drafts`; apply on `--save`. Written immediately: missing scaffold files; the three setup `.gitignore` entries; First-Run Population of empty scaffold files; issue entries in `current-issues.md`; feature specs (incl. `status: suggested`); code the user's task requires.
 
@@ -205,7 +195,7 @@ Every run keeps a visible checklist in `SESSION.md ## Task List`. HARD RULE: eve
 
 - Write the checklist before Step 3; update it after every major step. States: `[ ]` todo · `[~]` active · `[x]` done after the action **and** its verification · `[p]` parked · `[!]` abandoned.
 - New work becomes a new task, never invisible work; deferred work is drafted for `BACKLOG.md`. Never claim completion unless checklist, verification output, and summary agree; failed verification keeps `[~]`/`[ ]` with a note.
-- `[x]` carries `· type: <commit type> · files: <paths>`, recorded while fresh (the save splits and stages by it; missing = single-commit fallback). A run touching nothing outside `.safe-code/` may close with a bare `[x]` (a bridge or `.gitignore` write is not docs-only).
+- `[x]` carries `· type: <commit type> · files: <paths>`, recorded while fresh (the save's `--commit` groups come from it). A run touching nothing outside `.safe-code/` may close with a bare `[x]` (a bridge or `.gitignore` write is not docs-only).
 - Every meaningful task carries its closing check **before** work starts: `check: <command> · expect: <success-only token>` (exit 0 **and** the token), or `check: manual · evidence: <artifact, path, line, or measurement>`. A description of work is not evidence; ambiguous evidence keeps `[~]`. A new test counts only after it was seen failing without the fix.
 - **Park, don't stall.** Work waiting on an approval this session cannot get (a removal plan in a non-interactive run, a user decision) is `- [p] <task> · parked: needs approval (<what>, <who decides>)` — open, not abandoned; the banner counts it separately.
 - **Abandon, never drop.** An impossible task stays as `- [!] <task> · abandoned: <reason + who must decide>`; a run with one is never complete or clean.
@@ -316,13 +306,9 @@ A checkpoint = update `SESSION.md` now (task states, drafts, current slice) so a
 
 ## Context Freshness Check
 
-`--save` writes `last_synced_commit` and `context_synced_at` to `progress-tracker.md`. On `/safe-code` and `--continue`, run the bundled `scripts/check.sh`. Verify working files separately.
+On `/safe-code` and `--continue`, run the bundled `scripts/check.sh`. It names each note line whose path is gone since the last save: correct that line (draft until save). It also counts the project commits since then. No stamp -> populate empty files and review existing ones.
 
-- Missing stamp? Populate empty files and review existing ones.
-- Accept HEAD or an ancestor followed by at most 200 commits, each with a versioned Safe-Code trailer.
-- Otherwise check signal files across the verified range or inspect current files if history is uncertain. Draft corrections until save. Preserve rationales, lessons, BACKLOG and Open Questions.
-
-> **Layer 3 Trigger:** On drift (stamp != `HEAD`), read `references/source-of-truth.md` (Context Freshness Procedure).
+> **Layer 3 Trigger:** When it counts any commit, read `references/source-of-truth.md` (Context Freshness Procedure).
 
 ## Context Self-Test
 
@@ -376,7 +362,7 @@ Once per session, before the first commit or any output that mentions pushing: c
 - **Index present** (`.codegraph/`) -> `codegraph sync` at the start of every run; failure -> `Graph: stale (sync failed)`, never blocks. MCP wired -> the graph also syncs itself on file changes.
 - **No index, CLI installed** -> **setup runs build it** (`codegraph init -y`, before First-Run Population, so the brain is written from the graph and the files), as do refactors and removals with graph evidence in scope (an installed CLI is the consent; it writes only `.codegraph/`); a light run with no graph evidence in scope does not.
 - **CLI missing** -> on a setup run, or when graph evidence is in scope, ask the install question ONCE (supply-chain decision; answer recorded in `user-preferences.md`), then follow the reference; decline or non-interactive -> print the commands, run none. Otherwise `Graph: unavailable`.
-- Unavailable, empty, or failed -> manual scans; partial -> graph findings for covered languages only. `.codegraph/` ignores itself; `--save` stages only `.codegraph/.gitignore`.
+- Unavailable, empty, or failed -> manual scans; partial -> graph findings for covered languages only. `.codegraph/` ignores itself; only `.codegraph/.gitignore` is committed.
 
 **3f. Reasoning output:** graph status, files/nodes/edges, languages, decision (graph + manual | manual only), why.
 
@@ -426,10 +412,10 @@ Verification fails or a regression appears -> `$debug-issue` on the symptom befo
 
 Re-read the user's original request and re-measure every count at report time (removed, flagged, tasks, self-test score) — never carry a number from mid-run notes; a disagreement with the task list holds the banner until reconciled. Self-diff the run (`git status --porcelain` + untracked edits vs the task list): a changed file no task claims goes on `Out-of-scope touches:`, and `rg -n '\[DEBUG-' .` must be empty. Changes this run did not make are `foreign` — **never reverted**, never staged; ask only if one blocks a task.
 
-`complete` is earned: any `[!]`, `[p]`, `[ ]`, or `[~]` task (except the `Save final docs/context updates…` item, and `Identity + account guard` on a run with no commit) makes the header `=== safe-code v5.2.1 session ended · <n> abandoned · <n> parked · <n> open ===`. **Plain summary first:** above the banner, a few jargon-free sentences in the user's language — what happened, what it means, what needs them, one next step; bad news first.
+`complete` is earned: any `[!]`, `[p]`, `[ ]`, or `[~]` task (except the `Save final docs/context updates…` item, and `Identity + account guard` on a run with no commit) makes the header `=== safe-code v6.0.0 session ended · <n> abandoned · <n> parked · <n> open ===`. **Plain summary first:** above the banner, a few jargon-free sentences in the user's language — what happened, what it means, what needs them, one next step; bad news first.
 
 ```
-=== safe-code v5.2.1 session complete ===
+=== safe-code v6.0.0 session complete ===
 Run: <setup (fresh) | setup (adopt) · Coverage: ~N% | light>
 Git: <state> | Remote: <URL | none> [Bucket <A|B|C>] | Save: local commit only; no push | Commits: <pending — run /safe-code --save | …>
 Brain: <N> lines (budget 300) [· local-only (gitignored)] [· Team: on (N authors, 90d)]

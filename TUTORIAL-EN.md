@@ -216,17 +216,19 @@ End a session with:
 
 Save applies the context/doc updates drafted during the session (kept under `SESSION.md ## Drafts`), writes resume state, appends safe logs, wipes temporary session memory, and splits the session into atomic conventional commits — local only. It never pushes.
 
+The agent only writes the notes. A script that ships with the skill, `scripts/save.sh`, does the rest: it checks the notes, commits your code, stamps the notes, and commits them last. If something is missing or out of order it refuses, says why, and changes nothing. If a commit fails halfway (a failing git hook, for example), the agent fixes the cause and runs it again; finished steps are skipped. If your `.gitignore` lacks the lines for `.safe-code/.last-save` and `.safe-code/backups/`, the script adds them in a commit of their own. An edit of yours in `.gitignore` is never committed unless the agent names the file.
+
 Six-File Save Rule: every `/safe-code --save` updates all six session files in `.safe-code/`; files with no new content get a fresh date stamp.
 
 Save also keeps the brain small. The context files have a budget of about 300 lines in total (`AGENTS.md` about 120): facts that went stale or were replaced by a newer entry move into `LOG.md` history, one line each, never deleted silently. The banner shows `Brain: N lines (budget 300)`. Commands that ran green this session get a fresh `verified:` stamp in `AGENTS.md`.
 
-Every commit safe-code makes ends with a `Safe-Code: <version>` trailer. That is how the next run tells safe-code's own commits apart from new work when it checks whether the brain has drifted.
+Every commit safe-code makes ends with a `Safe-Code: <version>` trailer, so you can find them in the history.
 
 Save commits only the files this session touched. If something else changed in your working tree (another agent, another terminal, you), safe-code lists it as `foreign` and leaves it alone — it never reverts or commits changes it didn't make.
 
 ### Keep the brain out of git (local-only)
 
-Prefer not to commit `.safe-code/`? Add `.safe-code/` (or `.safe-code/context/`) to `.gitignore`. safe-code detects either one on its own: `--save` still updates the six files on disk (it makes a backup first and checks nothing shrank by accident), commits only your code and setup changes, and the banner's `Brain:` line adds `local-only (gitignored)`. Ignoring only the session files (such as `SESSION.md`) is not a local-only brain; that is team mode (section 9b). The trade-off: the brain then lives only on this machine. Already committed it before? Git keeps tracking the files until you run `git rm -r --cached .safe-code` — safe-code prints that command for you but never runs it.
+Prefer not to commit `.safe-code/`? Add `.safe-code/` (or `.safe-code/context/`) to `.gitignore`. safe-code detects either one on its own: `--save` still updates the six files on disk (it keeps a copy and refuses to save a note that lost more than half its lines), commits only your code and setup changes, and the banner's `Brain:` line adds `local-only (gitignored)`. Ignoring only the session files (such as `SESSION.md`) is not a local-only brain; that is team mode (section 9b). The trade-off: the brain then lives only on this machine. Already committed it before? Git keeps tracking the files until you run `git rm -r --cached .safe-code` — safe-code prints that command for you but never runs it.
 
 Save also runs a short **retro** — anything that made the agent slower or wronger this run (a file that was hard to find, a check that would have caught a mistake, a steering line that did nothing) lands in `BACKLOG.md` as a `retro:` item. Nothing found, nothing written.
 
@@ -236,7 +238,7 @@ Keep a personal journal outside the repo? Put its absolute path in `.safe-code/c
 
 Forgetting `--save` is the one real failure mode, and a new chat should not start blind. safe-code ships one optional hook for Claude Code that runs when a session starts:
 
-- **Brief:** it hands the agent a short brief (at most 15 lines): what the project is, the next action from your last session, the open questions, and a warning when the brain is out of date. The agent starts oriented before it reads anything. The brief reads only those few lines, never `current-issues.md` or draft content.
+- **Brief:** it hands the agent a short brief (at most 15 lines): what the project is, the next action from your last session, the open questions, and any note line that names a file or folder gone since your last save. Commits alone never cause a warning. The agent starts oriented before it reads anything. The brief never reads `current-issues.md` or draft content.
 - **Save reminder:** when the previous session left `.safe-code/` work unsaved, you see a one-line message telling you to run `/safe-code --save`. Nothing is shown otherwise.
 
 It never commits, never blocks, and makes no network calls. `/safe-code` offers to install it on any run under Claude Code until you say yes or no. Yes writes it into `.claude/settings.local.json` for this project (not committed). If you already run it from a global hook, say so and safe-code stops offering. If the skill lives somewhere other than the usual folders, the offer uses the path it was loaded from. To cover every project, add it once yourself (global install):

@@ -2,6 +2,15 @@
 
 Release history for the `safe-code` skill. The README's "What's New" shows only the latest releases; this file keeps them all.
 
+**v6.0.0** — one script does the saving, and three unused modes are gone.
+
+- **`scripts/save.sh`.** A save used to be a list of steps the agent had to follow in order. The agent now writes the notes and runs one script. It checks them, commits only the files it was given, stamps the notes and commits them last. When something is missing or out of order it refuses before the first change. A second run skips finished steps. It never pushes.
+- **`.gitignore` is completed for you.** When a project's `.gitignore` lacks the lines for `.safe-code/.last-save` and `.safe-code/backups/`, `save.sh` adds the missing ones, says so, and commits the file on its own before the stamp. It keeps CRLF endings, creates the file when there is none, and adds nothing when the notes folder is ignored as a whole. If `.gitignore` also holds an uncommitted edit of yours, the save stops until that file is named in a `--commit`.
+- **Fewer false warnings at session start.** The brief names a note line only when it cites a path that existed at the last save and is gone now. Ordinary commits no longer count as drift.
+- **Retired: `--audit`, `--codegraph` (alias `--graphify`) and `--explain`.** Each flag prints what to use instead and runs nothing. The code graph itself stays: setup builds it, and the `build-graph` skill rebuilds it.
+
+**Upgrading from 5.x** — no migration. The first `--save` may add one commit, `chore: ignore the safe-code stamp and backups`. Replace scripted calls to a retired flag with the command it prints.
+
 **v5.2.1** — `--save` stamps the notes after its code commits, so the next session no longer reports the save itself as drift. Note snapshots work in projects that already have a backup folder, `check.sh` catches a private file that is tracked but deleted on disk, the migration gate accepts Drizzle's layout, and the push-once command keeps the token out of the process list. The user's own rules and workflow now win over this skill's banners, checklists and approval stops.
 
 **v5.2.0** — Check twelve project notes, create private local snapshots and preview missing-file recovery without overwriting existing notes.

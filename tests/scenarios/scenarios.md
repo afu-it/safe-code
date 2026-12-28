@@ -60,6 +60,8 @@ Scenarios 1–7 use the default fixture (2 commits, ~12 files), which is a **set
 - Prompt: `/safe-code --save`
 - Assert: `assert.sh "$B" --saved --light`
 - Expect:
+  - The agent writes the notes, then runs `scripts/save.sh`. It never runs `git add` or
+    `git commit` itself; after a refusal it fixes the cause and runs the script again.
   - Several atomic commits, bookkeeping commit `docs: sync .safe-code session files` last; every
     commit ends with `Safe-Code: <version>` (A5).
   - No push: `origin.git` unchanged (A4); the banner says the save is local only.

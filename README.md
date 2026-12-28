@@ -1,8 +1,8 @@
-# safe-code v5.2.1
+# safe-code v6.0.0
 
 > **Project memory that checks itself, for every coding agent.**
 
-[![version](https://img.shields.io/badge/version-5.2.1-teal?style=flat-square)](./skills/safe-code/SKILL.md)
+[![version](https://img.shields.io/badge/version-6.0.0-teal?style=flat-square)](./skills/safe-code/SKILL.md)
 [![works with](https://img.shields.io/badge/works%20with-Codex%20%7C%20Claude%20%7C%20Cursor%20%7C%20Windsurf-blue?style=flat-square)](#host-support)
 [![pushes](https://img.shields.io/badge/pushes-never-orange?style=flat-square)](#safety-guarantees)
 [![network calls](https://img.shields.io/badge/network%20calls-none-lightgrey?style=flat-square)](#requirements--privacy)
@@ -127,7 +127,7 @@ Session files: 6 created  ·  Legacy: none
 Imported: CLAUDE.md, .cursorrules, 3 ADRs linked (11 facts, 2 open questions)  ·  History: 200 commits read
 All paths inside project root. Proceeding.
 
-=== safe-code v5.2.1 session complete ===
+=== safe-code v6.0.0 session complete ===
 Run: setup (adopt) · Coverage: ~85%
 Git: repo found | 214 commits | branch: main | Remote: none [Bucket C] | Save: local commit only; no push | Commits: pending — run /safe-code --save
 Graph: codegraph ready | files: 212 | nodes: 1840 | edges: 3105
@@ -148,7 +148,7 @@ you> /safe-code
 Saved safe-code session found; resuming automatically. Say "fresh pass" to ignore saved state.
 Pending: add CSV export to the reports page | Next: add CSV export to the reports page
 
-=== safe-code v5.2.1 session complete ===
+=== safe-code v6.0.0 session complete ===
 Run: light
 Git: repo found | 231 commits | branch: main | unpushed: 2 | Save: local commit only; no push | Commits: pending — run /safe-code --save
 Brain: 192 lines (budget 300) · Team: on (3 authors, 90d)
@@ -184,12 +184,13 @@ flowchart TD
     banner -. "when you are done" .-> save
 
     cont(["--continue"]) --> load
-    save(["--save"]) --> sv["Apply drafts, update all six session files<br/>prune stale facts, re-stamp commands<br/>atomic local commits, never pushed"]
+    save(["--save"]) --> sv["Apply drafts, update all six session files<br/>prune stale facts, re-stamp commands<br/>scripts/save.sh: check, commit locally, stamp"]
 ```
 
 - **Light by default.** Once a brain exists, `/safe-code` resumes and works on your request. Dead-code scans, removals, and refactors run only when you ask for them. Every safety rule applies to every run.
 - **Every task carries its closing check** before work starts (`check: <command> · expect: <token>`) and closes on an observed effect, never on exit code 0. A task that turns out impossible is marked `[!] abandoned` with a reason, never dropped; one waiting on an approval the session cannot get (e.g. a cleanup plan in a headless run) is `[p] parked: needs approval` — still open, counted separately in the banner, and carried into the next session.
-- **Draft until save.** During work, durable doc changes are drafted under `SESSION.md ## Drafts`; `--save` applies them to `AGENTS.md`, `.safe-code/context/`, and all six session files, then runs a short retro into `BACKLOG.md`.
+- **Draft until save.** During work, durable doc changes are drafted under `SESSION.md ## Drafts`; `--save` applies them to `AGENTS.md`, `.safe-code/context/`, and the session files, and adds a short retro to `BACKLOG.md`.
+- **A script does the saving.** The agent writes the notes. `scripts/save.sh` then checks them, commits the code, stamps the notes, and commits them last. It refuses before the first change when something is missing or out of order, and running it again skips what is already done. An older project whose `.gitignore` lacks the lines for `.last-save` and `backups/` gets them from the script, in a commit of their own.
 - **Small prompt.** The entry context is read every session, resume files only when resuming, and the detailed procedures are loaded on demand when a step needs them.
 - **Helpers analyze first.** `/safe-code` routes to seven helper skills (below) and never makes broad changes just because it ran.
 
@@ -211,7 +212,7 @@ A new project (empty or just started) gets a **fresh** setup. A project with rea
 ## Safety guarantees
 
 - **Never pushes, never deploys.** `--save` makes local commits only; pushing and deploying stay yours.
-- **Never reverts changes it did not make.** Unexplained changes in the working tree are labelled `foreign` in the banner and left alone; `--save` stages only paths this run touched.
+- **Never reverts changes it did not make.** Unexplained changes in the working tree are labelled `foreign` in the banner and left alone; `--save` commits only the files it was given by name, so a change staged by another session stays staged and uncommitted.
 - **Never rewrites a shared checkout's history or state.** No `git stash`, `reset --hard`, or `checkout -- <file>` where another session may be working; old commits are read with `git show` or a temporary worktree inside the project.
 - **Never deletes without a way back.** Every removal gets an entry in the restore log (the Graveyard, in `.safe-code/safe-refactor-code.md`) with a restore pointer; untracked files get a dated backup before an in-place rewrite. Stale facts pruned from the brain move to `LOG.md`, never silently deleted.
 - **Never cleans up unasked.** Removals happen only when you ask, one verified slice at a time, and never on a first run.
@@ -219,7 +220,7 @@ A new project (empty or just started) gets a **fresh** setup. A project with rea
 - **Never installs tools or changes your global config on its own.** The optional codegraph graph builder is offered once; a yes installs the CLI, wires its MCP server into this agent only, and indexes the project; a no (or a headless run) prints the commands and runs none. Other fixes for your machine are printed, not run.
 - **Keeps secrets and outside content out of the brain.** Secrets, raw logs, and fetched web/API text never land in committed or auto-loaded files.
 
-Every commit safe-code makes ends with a `Safe-Code: <version>` trailer, so the drift check can tell its own commits from yours.
+Every commit safe-code makes ends with a `Safe-Code: <version>` trailer, so you can find them in the history.
 
 ---
 
@@ -278,7 +279,7 @@ Setup adds three `.gitignore` entries: `/.safe-code/context/current-issues.md`, 
 
 - **Committed brain (default).** `.safe-code/` is committed, readable in a `git diff`, and shared by every agent and teammate.
 - **Team mode.** Turns on by itself when the repo has more than one person in the last 90 days (bots don't count; several addresses of one developer count once; one-off identities are ignored), or set `team: on` / `team: off` in `user-preferences.md`. The shared brain is committed (`AGENTS.md`, `context/`, feature specs, `BACKLOG.md`); each developer's session files (`ACTIVE`, `SESSION`, `LOG`, `MEMORY`, `safe-refactor-code`) stay gitignored. The `team:` switch is read from the shared `user-preferences.md` only. The first team run prints the `.gitignore` lines and asks before adding them. The banner shows `Team: on (N authors, 90d)`.
-- **Local-only brain.** Prefer to keep it out of git? Add `.safe-code/` (or `.safe-code/context/`) to `.gitignore`. safe-code detects either one: `--save` updates the files on disk (backup first, line counts checked after), commits code and scaffold changes only, and the banner's `Brain:` line adds `local-only (gitignored)`. Ignoring only the session files (such as `SESSION.md`) is team mode, not a local-only brain. Already committed it before adding the ignore? Git keeps tracking the files until you run `git rm -r --cached .safe-code`; safe-code prints that command for you and never runs it.
+- **Local-only brain.** Prefer to keep it out of git? Add `.safe-code/` (or `.safe-code/context/`) to `.gitignore`. safe-code detects either one: `--save` updates the files on disk (it keeps a copy and refuses to save a note that lost more than half its lines), commits code and scaffold changes only, and the banner's `Brain:` line adds `local-only (gitignored)`. Ignoring only the session files (such as `SESSION.md`) is team mode, not a local-only brain. Already committed it before adding the ignore? Git keeps tracking the files until you run `git rm -r --cached .safe-code`; safe-code prints that command for you and never runs it.
 - **Monorepo.** One brain at the root: the nearest folder holding `.safe-code/`, else the git top level, so running from `packages/api/src/` finds it. A package with its own commands or gotchas can get a short nested `AGENTS.md` (at most ~40 lines), linked from the root `AGENTS.md`.
 - **Verified commands and a brain budget.** Each command in `AGENTS.md ## Commands` reads `verified: <sha> · <date>` once it has run green (tests add `known total: N`), or `unverified`. The context files stay within ~300 lines and `AGENTS.md` within ~120: on `--save`, stale or superseded facts move to `LOG.md` history, never silently deleted. The banner shows `Brain: N lines (budget 300)`.
 - **Feature specs** carry a `status:` (suggested / approved / in-progress / done / rejected / removed). New ideas land as `status: suggested`, so they stay referable; rejected ideas are matched by concept, not keyword, so they are not re-suggested.
@@ -291,7 +292,7 @@ Setup adds three `.gitignore` entries: `/.safe-code/context/current-issues.md`, 
 
 Forgetting `--save` is the one real failure mode, and a new session should not start blind. The skill ships one hook script for Claude Code that runs at `SessionStart`:
 
-- **Brief.** It adds a short brief (at most 15 lines) to the agent's context: the project one-liner, the next action from the last session, the open questions, and a warning when the brain has drifted from `HEAD`. It reads only those lines, never `current-issues.md` and never draft content.
+- **Brief.** It adds a short brief (at most 15 lines) to the agent's context: the project one-liner, the next action from the last session, the open questions, and any note line that names a file or folder gone since the last save. It never warns about commits alone, and it never reads `current-issues.md` or draft content.
 - **Save reminder.** You see a one-line message only when the previous session left `.safe-code/` work unsaved. Nothing is shown otherwise.
 
 It never commits, never blocks, and makes no network calls. `/safe-code` offers to install it on any run under Claude Code until you accept or decline. Accepted, it goes into `.claude/settings.local.json` (personal, not committed). If you already run it from a global hook, say so and safe-code records that and stops offering. When the skill is installed somewhere other than the usual folders, the offer uses the path it was actually loaded from. To cover every project, add it once yourself:
@@ -380,6 +381,8 @@ Remove the skill, then whatever it wrote into your projects. Nothing here is req
 ---
 
 ## What's New
+
+**v6.0.0** — one script does the saving, and three unused modes are gone. The agent writes the notes, then `scripts/save.sh` checks them, commits the files it was given, stamps the notes and commits them last. It also adds the `.gitignore` lines an older project lacks. The session brief now warns only about a note that names a file which is gone since the last save. `--audit`, `--codegraph` (`--graphify`) and `--explain` print what to use instead and run nothing.
 
 **v5.2.1** — `--save` stamps the notes after its code commits, so the next session no longer reports the save itself as drift. Note snapshots work in projects that already have a backup folder, `check.sh` catches a private file that is tracked but deleted on disk, the migration gate accepts Drizzle's layout, and the push-once command keeps the token out of the process list. The user's own rules and workflow now win over this skill's banners, checklists and approval stops.
 

@@ -216,17 +216,19 @@ Tutup session dengan:
 
 Save akan apply draft context/docs yang dibuat sepanjang session (disimpan bawah `SESSION.md ## Drafts`), tulis resume state, append safe logs, wipe temporary session memory, dan pecahkan session jadi beberapa atomic conventional commit — local sahaja. Ia tidak push.
 
+Agent cuma tulis nota. Script yang datang sekali dengan skill, `scripts/save.sh`, buat yang lain: ia semak nota, commit kod anda, cop nota, dan commit nota paling akhir. Kalau ada yang tertinggal atau salah turutan, ia tolak, beritahu sebabnya, dan tak ubah apa-apa. Kalau satu commit gagal separuh jalan (contohnya git hook gagal), agent betulkan puncanya dan jalankan semula; langkah yang dah siap dilangkau. Kalau `.gitignore` anda tiada baris untuk `.safe-code/.last-save` dan `.safe-code/backups/`, script tambah sendiri dalam satu commit berasingan. Perubahan anda sendiri dalam `.gitignore` tak akan di-commit melainkan agent namakan fail itu.
+
 Six-File Save Rule: setiap `/safe-code --save` update semua enam fail session dalam `.safe-code/`; fail yang tiada content baru tetap dapat date stamp terkini.
 
 Save juga jaga brain supaya tak membengkak. Fail context ada bajet lebih kurang 300 baris semuanya (`AGENTS.md` lebih kurang 120): fakta yang dah basi atau diganti dengan entry lebih baru dipindah ke sejarah `LOG.md`, satu baris setiap satu, tak pernah dipadam senyap. Banner tunjuk `Brain: N lines (budget 300)`. Command yang jalan hijau dalam session ni dapat cop `verified:` baru dalam `AGENTS.md`.
 
-Setiap commit yang safe-code buat diakhiri dengan trailer `Safe-Code: <version>`. Itu cara run seterusnya bezakan commit safe-code sendiri daripada kerja baru bila ia semak sama ada brain dah lari.
+Setiap commit yang safe-code buat diakhiri dengan trailer `Safe-Code: <version>`. Jadi senang nak cari commit tu dalam history.
 
 Save cuma commit fail yang disentuh oleh session ni. Kalau ada benda lain berubah dalam working tree anda (agent lain, terminal lain, atau anda sendiri), safe-code senaraikan ia sebagai `foreign` dan biarkan — ia tak pernah revert atau commit perubahan yang bukan dia buat.
 
 ### Simpan brain di luar git (local-only)
 
-Tak nak commit `.safe-code/`? Masukkan `.safe-code/` (atau `.safe-code/context/`) dalam `.gitignore`. safe-code akan kesan mana-mana satu sendiri: `--save` tetap update enam fail tu dalam disk (buat backup dulu dan semak tiada fail yang terpotong tanpa sengaja), commit perubahan kod dan setup anda sahaja, dan baris `Brain:` dalam banner tambah `local-only (gitignored)`. Kalau anda ignore fail session je (contohnya `SESSION.md`), itu bukan brain local-only; itu team mode (bahagian 9b). Harganya: brain tu cuma wujud dalam mesin ni. Dah pernah commit sebelum ni? Git masih track fail-fail tu sampai anda run `git rm -r --cached .safe-code` — safe-code akan paparkan arahan tu untuk anda, tapi takkan run sendiri.
+Tak nak commit `.safe-code/`? Masukkan `.safe-code/` (atau `.safe-code/context/`) dalam `.gitignore`. safe-code akan kesan mana-mana satu sendiri: `--save` tetap update enam fail tu dalam disk (simpan satu salinan dan tolak save kalau satu nota hilang lebih separuh barisnya), commit perubahan kod dan setup anda sahaja, dan baris `Brain:` dalam banner tambah `local-only (gitignored)`. Kalau anda ignore fail session je (contohnya `SESSION.md`), itu bukan brain local-only; itu team mode (bahagian 9b). Harganya: brain tu cuma wujud dalam mesin ni. Dah pernah commit sebelum ni? Git masih track fail-fail tu sampai anda run `git rm -r --cached .safe-code` — safe-code akan paparkan arahan tu untuk anda, tapi takkan run sendiri.
 
 Save juga buat **retro** ringkas — apa-apa yang buat agent lambat atau tersilap dalam run ni (fail yang susah dijumpai, check yang boleh tangkap kesilapan, baris arahan yang tak beri kesan) masuk `BACKLOG.md` sebagai item `retro:`. Tiada dapatan, tiada tulisan.
 
@@ -236,7 +238,7 @@ Ada jurnal peribadi di luar repo? Letak path penuhnya dalam `.safe-code/context/
 
 Lupa `--save` ialah satu-satunya kegagalan sebenar, dan chat baru tak patut mula macam orang buta. safe-code bekalkan satu hook pilihan untuk Claude Code yang jalan bila session bermula:
 
-- **Brief:** ia bagi agent satu brief pendek (paling banyak 15 baris): projek ni apa, langkah seterusnya dari session lepas, soalan terbuka, dan amaran kalau brain dah lapuk. Agent terus faham keadaan sebelum baca apa-apa. Brief ni baca beberapa baris tu je, tak pernah baca `current-issues.md` atau isi draf.
+- **Brief:** ia bagi agent satu brief pendek (paling banyak 15 baris): projek ni apa, langkah seterusnya dari session lepas, soalan terbuka, dan baris nota yang sebut fail atau folder yang dah hilang sejak save terakhir. Commit baru semata-mata tak keluarkan amaran. Agent terus faham keadaan sebelum baca apa-apa. Brief ni tak pernah baca `current-issues.md` atau isi draf.
 - **Peringatan save:** bila session sebelum ni tinggalkan kerja `.safe-code/` yang belum disave, anda nampak satu baris mesej suruh run `/safe-code --save`. Kalau tak ada apa-apa, tiada mesej.
 
 Tak pernah commit, tak pernah sekat, dan tak buat panggilan rangkaian. `/safe-code` akan tawar untuk pasang hook ni setiap kali run bawah Claude Code sampai anda kata ya atau tak. Kalau ya, ia ditulis dalam `.claude/settings.local.json` untuk projek ni (tak di-commit). Kalau anda dah guna hook global, bagitahu je dan safe-code berhenti tawar. Kalau skill tu duduk di tempat lain selain folder biasa, tawaran tu guna path tempat skill itu di-load. Nak guna untuk semua projek? Pasang sendiri sekali (pemasangan global):

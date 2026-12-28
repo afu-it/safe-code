@@ -81,7 +81,7 @@ Applies when team mode is on, or the current branch is the default branch of a r
 - Before the first setup commit (normally the first `--save`), print once: `Suggested: commit the setup on its own branch (git switch -c safe-code/adopt), then open a PR yourself.`
 - User agrees -> `git switch -c safe-code/adopt` (new branch at `HEAD`; uncommitted changes, foreign ones included, carry over untouched and unstaged), then commit there. Already on a non-default branch -> commit there, no question.
 - Another session in this checkout (`references/multi-session.md`) -> never switch; suggest a worktree.
-- Declined, or no answer (non-interactive) -> never create a branch. Solo: commit on the current branch as usual. Team mode: commit nothing on the default branch; files stay on disk; report `left uncommitted (team mode, default branch)`.
+- Declined, or no answer (non-interactive) -> never create a branch. Solo: commit on the current branch as usual. Team mode: commit nothing on the default branch (`save.sh --no-commit`); files stay on disk; report `left uncommitted (team mode, default branch)`.
 - Never push, never set an upstream, never open the PR: the report names the branch, the rest is the user's.
 
 ## 5. The user's uncommitted work
