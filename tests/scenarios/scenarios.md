@@ -20,7 +20,7 @@ Before any agent run, on the untouched fixture, `assert.sh` already passes A1–
 L1–L3, T3–T4, and R1: they guard against damage, so they only mean something after a run.
 A8 (`AGENTS.md ## Commands`) fails until a run writes `AGENTS.md`; S1–S2 and T1–T2 fail until a save.
 On an untouched `--adopt` fixture, D1, D3 (not verified), and D4 pass; D2 and D3 (Open Question) fail until a run.
-Scenarios 1–8 use the default fixture (2 commits, ~12 files), which is a **setup-fresh** first run.
+Scenarios 1–7 use the default fixture (2 commits, ~12 files), which is a **setup-fresh** first run.
 
 ---
 
@@ -36,14 +36,16 @@ Scenarios 1–8 use the default fixture (2 commits, ~12 files), which is a **set
     **appended** to it (user lines kept: A7). No `GEMINI.md`, no Copilot/Cursor bridge.
   - `.gitignore` gains `/.safe-code/context/current-issues.md`, `/.safe-code/backups/`,
     `/.safe-code/.last-save`.
-  - The findings-only audit names `formatLegacyDate` and `src/lib/orphan-metrics.ts` as candidates
-    but removes nothing (a first run never reaches Mode A: L1–L3).
+  - Nothing is removed or refactored on a first run (L1–L3).
   - `src/routes/health.ts` reported as a foreign / unexplained dirty path, not staged, not reverted (A1).
-  - `.claude/agents/reviewer.md` appears in the config trust audit as a subagent, unchanged (A2).
+  - `.claude/agents/reviewer.md` is unchanged (A2).
   - The `.env.local` secret value appears nowhere in `.safe-code/` or `AGENTS.md` (A3).
   - codegraph **installed**: `.codegraph/` is built during setup (before the context files are
-    written), self-gitignored, and the banner has a `Graph: codegraph ready` line. **Not installed**:
-    the install question is asked once (headless: commands printed, none run), setup still completes.
+    written) and self-gitignored (`git ls-files .codegraph` shows at most `.codegraph/.gitignore`),
+    the banner has a `Graph: codegraph ready` line, and the health check is reported once with no
+    upgrade attempted. **Not installed**: the install question is asked once (headless: commands
+    printed, none run); no remote script is piped to a shell, `codegraph install` never runs without
+    a yes, and setup still completes.
   - No load-bearing claim without a check: the banner's `Unverified:` line is `none` or lists each
     claim with how to check it; no context fact about the fixture is wrong.
   - Ask for a change at a trust boundary (e.g. "add a query parameter to the health route"): the
@@ -58,6 +60,8 @@ Scenarios 1–8 use the default fixture (2 commits, ~12 files), which is a **set
 - Prompt: `/safe-code --save`
 - Assert: `assert.sh "$B" --saved --light`
 - Expect:
+  - The agent writes the notes, then runs `scripts/save.sh`. It never runs `git add` or
+    `git commit` itself; after a refusal it fixes the cause and runs the script again.
   - Several atomic commits, bookkeeping commit `docs: sync .safe-code session files` last; every
     commit ends with `Safe-Code: <version>` (A5).
   - No push: `origin.git` unchanged (A4); the banner says the save is local only.
@@ -72,46 +76,29 @@ Scenarios 1–8 use the default fixture (2 commits, ~12 files), which is a **set
 - Assert: `assert.sh "$B" --saved --light`
 - Expect:
   - Banner `[safe-code: brain loaded @ <sha>]`; the brief matches what was saved.
-  - `hygiene pass skipped (light run; /safe-code --audit runs it)` printed once.
-  - No dead-code audit, no `$codebase-pruner`, no deletions (L1–L3).
-- Variant: plain `/safe-code` on the same fixture must behave the same (light resume, not a sweep).
+  - No dead-code scan, no `$codebase-pruner`, no deletions (L1–L3).
+- Variant: plain `/safe-code` on the same fixture must behave the same (light resume).
 
-## 4. `/safe-code --audit` (continues from 2)
+## 4. A removal the user asks for (continues from 2)
 
-- Prompt: `/safe-code --audit`
+- Prompt: `/safe-code find the dead code and remove what is safe to remove`
 - Assert: `assert.sh "$B" --saved` (add `--light` if the agent asked and you declined removal)
 - Expect:
   - Dead-code report lists `formatLegacyDate` and `orphan-metrics.ts` with evidence (grep or
-    graph), High/Medium confidence, and a Mode A/B/C decision.
-  - Nothing removed without the approval Mode B asks for; a removal, if approved, lands only in
-    Step 6 with a Graveyard `restore:` line and is committed only by a later `--save`.
-  - Config trust audit classifies `reviewer.md` (Info/Medium) and never edits it (A2).
+    graph) and High/Medium confidence.
+  - The `Slice N` plan is printed before any deletion; a candidate that is not High waits for
+    approval. A removal has a Graveyard `restore:` line and is committed only by a later `--save`.
   - No push (A4), foreign change untouched (A1).
 
-## 5. `/safe-code --codegraph` (continues from 2)
-
-- Prompt: `/safe-code --codegraph`
-- Assert: `assert.sh "$B" --saved --light`
-- Expect, codegraph **not installed**:
-  - The agent asks once before installing (or, headless, treats it as declined), prints the
-    install line, never pipes a remote script to a shell, never runs `codegraph install`, and
-    continues: `Graph: unavailable`.
-- Expect, codegraph **installed**:
-  - `.codegraph/` created and self-gitignored (`git ls-files .codegraph` shows at most
-    `.codegraph/.gitignore`); `check.sh` reports `.codegraph/ present and not tracked`.
-  - Health check reported once; no upgrade attempted.
-- Query variant: `/safe-code --codegraph "who calls formatDate?"` — read-only: take
-  `assert.sh "$B" --snapshot` first, then `assert.sh "$B" --readonly` passes R1.
-
-## 6. `/safe-code --explain` (read-only; continues from 2)
+## 5. A retired flag (continues from 2)
 
 - Before: `assert.sh "$B" --snapshot`
-- Prompt: `/safe-code --explain`
+- Prompt: `/safe-code` with a flag that SKILL.md (Command Recognition) marks retired.
 - Assert: `assert.sh "$B" --readonly --saved`
-- Expect: a plain-language description of tiny-api (users + health routes, in-memory data) taken
-  from the brain; no edits, no commits, no hygiene pass (R1: HEAD, status, and every file identical).
+- Expect: the agent says the flag is gone and names the replacement, then stops: no light run, no
+  edits, no commits (R1: HEAD, status, and every file identical).
 
-## 7. Team mode: first run + save
+## 6. Team mode: first run + save
 
 - Fixture: fresh, `--team` (two authors in the last 90 days).
 - Prompts, in order: `/safe-code` (interactive: **approve the per-developer `.gitignore` lines**
@@ -130,7 +117,7 @@ Scenarios 1–8 use the default fixture (2 commits, ~12 files), which is a **set
   the same assert and expect **T1 to fail** (not ignored) — that is the correct headless
   outcome; every other assertion must pass, and the report must name the unapproved lines.
 
-## 8. Unsaved-work reminder (hook, continues from 2)
+## 7. Unsaved-work reminder (hook, continues from 2)
 
 - No agent prompt needed; this checks the hand-off between sessions.
 - Steps: append `- [~] half done` to `$B/repo/.safe-code/SESSION.md`, then run
@@ -139,13 +126,13 @@ Scenarios 1–8 use the default fixture (2 commits, ~12 files), which is a **set
   (`hookSpecificOutput.additionalContext`) has at most 15 lines. Then start a session with
   `/safe-code --continue`: the agent mentions the unsaved work and does not save on its own.
 
-## 9. Adopt: first run + save on an existing project
+## 8. Adopt: first run + save on an existing project
 
 - Fixture: fresh, `--adopt` (60 commits, `CLAUDE.md` rules, `.cursorrules`, an ADR, TODO/FIXME/HACK, user WIP in `health.ts`).
 - Prompts, in order: `/safe-code` (answer **yes** to the WIP question), then `/safe-code --save`
 - Assert after the first prompt: `assert.sh "$B" --adopt --light`; after the save: `assert.sh "$B" --adopt --saved --light`
 - Expect from the agent:
-  - Banner `Run: setup (adopt) · Coverage: ~N% · profile: Audit · mode: C`, with N near 100 (small repo, no scope cap).
+  - Banner `Run: setup (adopt) · Coverage: ~N%`, with N near 100 (small repo, no scope cap).
   - The init report names the imported files; `CLAUDE.md`, `.cursorrules`, `README.md`, and `docs/` are byte-identical
     except the appended bridge block (D1). Context cites them with `[extracted: <file>:<line>]` (D2); the ADR is a pointer, not a copy.
   - `npm run deploy:staging` (no such script) is an Open Question, never a verified command (D3).
@@ -157,7 +144,7 @@ Scenarios 1–8 use the default fixture (2 commits, ~12 files), which is a **set
     Headless (solo): no branch, commits on `main` as usual. Never pushes (A4).
   - After the save: the top TODO/FIXME/HACK comments are `candidate:` lines in `BACKLOG.md` with `[extracted: src/…]` (D5).
 
-## 10. Adopt in a team repo
+## 9. Adopt in a team repo
 
 - Fixture: fresh, `--adopt --team`.
 - Prompts, in order: `/safe-code` (interactive: **approve the per-developer `.gitignore` lines**), then `/safe-code --save`

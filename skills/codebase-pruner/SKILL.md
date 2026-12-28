@@ -38,9 +38,9 @@ Session and continuity docs live in a single agent-agnostic folder at the repo r
 doc folder = <repo-root>/.safe-code/
 ```
 
-No agent detection is needed. Codex, Claude, Cursor, and Windsurf all share the same `.safe-code/` folder so continuity belongs to the repo, not the tool. Create `<repo-root>/.safe-code/` if it does not exist yet.
+No agent detection is needed. Codex, Claude, Cursor, and Windsurf all share the same `.safe-code/` folder so continuity belongs to the repo, not the tool. When the folder does not exist, do not create it: put the notes in your report instead.
 
-When flagging candidates that are not auto-deleted, write a note into `.safe-code/safe-refactor-code.md` so future agents do not rediscover the same uncertain candidates from scratch.
+When flagging candidates that are not auto-deleted, write a note into `.safe-code/safe-refactor-code.md` so future agents do not rediscover the same uncertain candidates from scratch. Log every executed deletion in the same file under `## Graveyard`, with its restore pointer (shape: the safe-code skill's Graveyard Rule, SKILL.md Step 7).
 
 When running under safe-code, follow safe-code's Draft-Until-Save timing: draft these notes (and any `AGENTS.md` updates) in `.safe-code/SESSION.md` and let `/safe-code --save` apply them. Direct writes to `safe-refactor-code.md` and `AGENTS.md` are standalone behavior only.
 

@@ -1,12 +1,12 @@
 # safe-code reference: audit checks (Step 3 report-only checks, remote buckets, helper dispatch)
 
-> Loaded on demand (Layer 3): at Step 3a on setup and audit runs (report-only repo checks),
+> Loaded on demand (Layer 3): at Step 3a on setup runs (report-only repo checks),
 > at Step 3b when a remote URL does not clearly fit a bucket, and at Step 3g before a helper
 > is dispatched as a subagent. The binding rules — report only, never fix, never `git add`,
 > never push, outcomes never depend on subagent availability — live inline in SKILL.md; this
 > file holds the checks and the procedures.
 
-## Report-only repo checks (setup and audit runs)
+## Report-only repo checks (setup runs)
 
 Each finding is reported with its severity in the Step 3c Reasoning block and the final
 summary, and drafted in `SESSION.md` for `BACKLOG.md`. Never fix one yourself.
@@ -21,9 +21,8 @@ summary, and drafted in `SESSION.md` for `BACKLOG.md`. Never fix one yourself.
 - **Colliding sequential IDs** (High) — migration numbers, spec numbers, or other sequential
   IDs duplicated after an upstream merge.
 
-Light runs skip these checks; `/safe-code --audit` (or a cleanup/audit ask) runs them. A
-setup-adopt run runs them too, with the history mining in `references/adopt.md` — equally
-report-only: hot files, decision commits, and TODO candidates are findings, never fixes.
+Light runs skip these checks. A setup-adopt run adds the history mining in
+`references/adopt.md` — equally report-only: hot files, decision commits, and TODO candidates are findings, never fixes.
 
 ## Remote buckets (Step 3b)
 
@@ -43,10 +42,10 @@ When the host supports fresh-context subagents (Claude Code Agent tool, Codex su
 equivalent), prefer dispatching **read-only** helpers as subagents so the main context stays
 lean on long runs.
 
-- **Subagent-eligible:** `$explore-codebase`, `$codebase-pruner` Audit mode, the Step 4b
-  config scan, the Context Self-Test, `$review-changes` analysis, and on setup-adopt the
+- **Subagent-eligible:** `$explore-codebase`, `$codebase-pruner` Audit mode,
+  the Context Self-Test, `$review-changes` analysis, and on setup-adopt the
   memory-import read and the history mining (`references/adopt.md`; findings return as drafts).
-- **Bulk reads** (also subagent-eligible): the module-note reads at setup and on `--audit`
+- **Bulk reads** (also subagent-eligible): the module-note reads at setup
   (`references/deep-read.md`), one subagent per module.
 - **Inline-only** (writes or session state): `$safe-refactor-code`, `$codebase-pruner`
   Execute mode, `$debug-issue` fixes, all doc/session updates.

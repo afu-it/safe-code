@@ -9,11 +9,12 @@
 ## What the hook does (for the offer text)
 
 A `SessionStart` hook (matcher `startup|resume`) runs the shipped `scripts/save-reminder.sh`.
-Read-only, always exit 0, no network, well under 300 ms; never commits, saves, or blocks.
+Read-only (git's index included), always exit 0, no network, usually well under a second even in a large repo; never commits, saves, or blocks.
 
 - **Brief** (when `.safe-code/` exists, ≤ 15 lines, each ≤ 180 chars) into the agent's context:
-  the `AGENTS.md` one-liner, `ACTIVE.md` `next_action:`, the Open Questions count + top 2, and a
-  freshness warning from the same `scripts/tracker-status.sh` helper as `check.sh`. Keep the helper beside both scripts. Verify uncommitted changes separately.
+  the `AGENTS.md` one-liner, `ACTIVE.md` `next_action:`, the Open Questions count + top 2, and up to
+  three `Likely wrong: <note>:<line> names <path>` lines for paths gone since the last save. Commits
+  since the last save are not a warning. Keep `scripts/tracker-status.sh` beside the script.
   It never reads `current-issues.md` or `SESSION.md` content (only its markers). A pointer, not
   the source of truth.
 - **Save reminder** to the user when the previous session left work unsaved. `SESSION.md`

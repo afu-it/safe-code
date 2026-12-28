@@ -25,11 +25,11 @@ A global install lives in `~/.agents/skills/safe-code/`. A project install goes 
 - **bash** for the bundled scripts and the session hook: macOS and Linux out of the box, Windows through Git Bash or WSL.
 - **git** is optional. Without it there is no rollback, so safe-code sets up the brain and runs plan-only: findings and drafts, no cleanup unless you approve it, and no commits.
 - Any chat language works.
-- **codegraph** is optional (section 10b); installing it needs Node (`npm`) or its official installer.
+- **codegraph** is optional (section 10); installing it needs Node (`npm`) or its official installer.
 
 ### Privacy
 
-safe-code makes no network calls and sends nothing anywhere. Its scripts run offline. The only optional tool, codegraph (section 10b), sends anonymous usage stats; turn them off with `codegraph telemetry off` or `DO_NOT_TRACK=1`. When codegraph or the GitHub CLI is installed, safe-code may run their read-only checks (`codegraph upgrade --check`, `gh auth status`), which contact those services.
+safe-code makes no network calls and sends nothing anywhere. Its scripts run offline. The only optional tool, codegraph (section 10), sends anonymous usage stats; turn them off with `codegraph telemetry off` or `DO_NOT_TRACK=1`. When codegraph or the GitHub CLI is installed, safe-code may run their read-only checks (`codegraph upgrade --check`, `gh auth status`), which contact those services.
 
 ## 2. First Run
 
@@ -67,7 +67,7 @@ AGENTS.md
 
 Setup also adds three lines to `.gitignore`: `/.safe-code/context/current-issues.md`, `/.safe-code/backups/`, and `/.safe-code/.last-save`.
 
-A first run is a **setup** run: it fills the context from what it can prove in the repo, self-tests it, and does a findings-only audit (nothing is removed on a first run). A new or nearly empty project gets a **fresh** setup; an existing project with real history gets an **adopt** setup (section 6).
+A first run is a **setup** run: it fills the context from what it can prove in the repo, and self-tests it. Nothing is removed on a first run. A new or nearly empty project gets a **fresh** setup; an existing project with real history gets an **adopt** setup (section 6).
 
 The first line of the reply tells you the state of the brain: `[safe-code: no project brain — initializing now]` on a first run, and `[safe-code: brain loaded @ <commit>]` in later sessions. Seeing it means the agent is working from the brain rather than improvising.
 
@@ -198,19 +198,13 @@ If you forget and type `/safe-code`, safe-code auto-detects saved unfinished wor
 
 If the last session ended without `--save`, its work is still in `SESSION.md`. `--continue` says so (`Unsaved work from the last session found in SESSION.md — merged into this run`) and merges those tasks and drafts into the new list — it never overwrites them. Run `/safe-code --save` when you want them kept for good.
 
-## 8b. Light Runs and `--audit`
+## 8b. Light Runs
 
-Once a project has a brain, a plain `/safe-code` is a **light run**: it loads the brain, checks it against the latest commit, resumes saved work or does what you asked, and stops there. It does not hunt for dead code, audit agent config, or sweep for refactors. The final banner says `hygiene pass skipped (light run; /safe-code --audit runs it)`.
+Once a project has a brain, a plain `/safe-code` is a **light run**: it loads the brain, checks it against the latest commit, resumes saved work or does what you asked, and stops there. It does not hunt for dead code or refactor on its own.
 
-When you want the full hygiene pass, ask for it:
+Want that? Ask in your own words, in any language ("find dead code", "remove this old module", "rename X"). For a removal, safe-code scans first and shows the plan. It goes ahead on its own only when the evidence is strong, the files are clean in git, and a rollback exists; otherwise it waits for your yes. Removals happen one verified slice at a time, each with a restore pointer.
 
-```text
-/safe-code --audit
-```
-
-Asking in your own words works too, in any language ("clean up the repo", "find dead code", "audit this project"). An audit run does everything a light run does, plus a dead-code audit, the agent config trust audit, and a refactor sweep. What actually changes still depends on the execution mode: **A** runs a safe plan, **B** shows the plan and waits for you, **C** reports findings only. Removals happen one verified slice at a time, each with a restore pointer. A targeted ask ("fix this bug", "rename X") is your task, not a sweep, so it stays a light run.
-
-The first line of the final banner names the run: `Run: setup (fresh)`, `Run: setup (adopt) · Coverage: ~N%`, `Run: light`, or `Run: audit`.
+The first line of the final banner names the run: `Run: setup (fresh)`, `Run: setup (adopt) · Coverage: ~N%`, or `Run: light`.
 
 ## 9. Save Work
 
@@ -222,17 +216,19 @@ End a session with:
 
 Save applies the context/doc updates drafted during the session (kept under `SESSION.md ## Drafts`), writes resume state, appends safe logs, wipes temporary session memory, and splits the session into atomic conventional commits — local only. It never pushes.
 
+The agent only writes the notes. A script that ships with the skill, `scripts/save.sh`, does the rest: it checks the notes, commits your code, stamps the notes, and commits them last. If something is missing or out of order it refuses, says why, and changes nothing. If a commit fails halfway (a failing git hook, for example), the agent fixes the cause and runs it again; finished steps are skipped. If your `.gitignore` lacks the lines for `.safe-code/.last-save` and `.safe-code/backups/`, the script adds them in a commit of their own. An edit of yours in `.gitignore` is never committed unless the agent names the file.
+
 Six-File Save Rule: every `/safe-code --save` updates all six session files in `.safe-code/`; files with no new content get a fresh date stamp.
 
 Save also keeps the brain small. The context files have a budget of about 300 lines in total (`AGENTS.md` about 120): facts that went stale or were replaced by a newer entry move into `LOG.md` history, one line each, never deleted silently. The banner shows `Brain: N lines (budget 300)`. Commands that ran green this session get a fresh `verified:` stamp in `AGENTS.md`.
 
-Every commit safe-code makes ends with a `Safe-Code: <version>` trailer. That is how the next run tells safe-code's own commits apart from new work when it checks whether the brain has drifted.
+Every commit safe-code makes ends with a `Safe-Code: <version>` trailer, so you can find them in the history.
 
 Save commits only the files this session touched. If something else changed in your working tree (another agent, another terminal, you), safe-code lists it as `foreign` and leaves it alone — it never reverts or commits changes it didn't make.
 
 ### Keep the brain out of git (local-only)
 
-Prefer not to commit `.safe-code/`? Add `.safe-code/` (or `.safe-code/context/`) to `.gitignore`. safe-code detects either one on its own: `--save` still updates the six files on disk (it makes a backup first and checks nothing shrank by accident), commits only your code and setup changes, and the banner's `Brain:` line adds `local-only (gitignored)`. Ignoring only the session files (such as `SESSION.md`) is not a local-only brain; that is team mode (section 9b). The trade-off: the brain then lives only on this machine. Already committed it before? Git keeps tracking the files until you run `git rm -r --cached .safe-code` — safe-code prints that command for you but never runs it.
+Prefer not to commit `.safe-code/`? Add `.safe-code/` (or `.safe-code/context/`) to `.gitignore`. safe-code detects either one on its own: `--save` still updates the six files on disk (it keeps a copy and refuses to save a note that lost more than half its lines), commits only your code and setup changes, and the banner's `Brain:` line adds `local-only (gitignored)`. Ignoring only the session files (such as `SESSION.md`) is not a local-only brain; that is team mode (section 9b). The trade-off: the brain then lives only on this machine. Already committed it before? Git keeps tracking the files until you run `git rm -r --cached .safe-code` — safe-code prints that command for you but never runs it.
 
 Save also runs a short **retro** — anything that made the agent slower or wronger this run (a file that was hard to find, a check that would have caught a mistake, a steering line that did nothing) lands in `BACKLOG.md` as a `retro:` item. Nothing found, nothing written.
 
@@ -242,7 +238,7 @@ Keep a personal journal outside the repo? Put its absolute path in `.safe-code/c
 
 Forgetting `--save` is the one real failure mode, and a new chat should not start blind. safe-code ships one optional hook for Claude Code that runs when a session starts:
 
-- **Brief:** it hands the agent a short brief (at most 15 lines): what the project is, the next action from your last session, the open questions, and a warning when the brain is out of date. The agent starts oriented before it reads anything. The brief reads only those few lines, never `current-issues.md` or draft content.
+- **Brief:** it hands the agent a short brief (at most 15 lines): what the project is, the next action from your last session, the open questions, and any note line that names a file or folder gone since your last save. Commits alone never cause a warning. The agent starts oriented before it reads anything. The brief never reads `current-issues.md` or draft content.
 - **Save reminder:** when the previous session left `.safe-code/` work unsaved, you see a one-line message telling you to run `/safe-code --save`. Nothing is shown otherwise.
 
 It never commits, never blocks, and makes no network calls. `/safe-code` offers to install it on any run under Claude Code until you say yes or no. Yes writes it into `.claude/settings.local.json` for this project (not committed). If you already run it from a global hook, say so and safe-code stops offering. If the skill lives somewhere other than the usual folders, the offer uses the path it was loaded from. To cover every project, add it once yourself (global install):
@@ -272,36 +268,27 @@ A monorepo gets **one brain at the root**. safe-code finds it from anywhere insi
 
 A package with its own commands or gotchas can get a short `AGENTS.md` of its own (at most about 40 lines: package commands and gotchas only, no copies of the root rules). The root `AGENTS.md` links each one under `## Packages`. Agents that read `AGENTS.md` pick up the nearest one when they work in that folder; under Claude Code, safe-code adds a thin `CLAUDE.md` bridge next to it.
 
-## 10. Explain Your Project (read-only)
+## 10. Knowledge Graph (optional)
 
-Forgot what your own project does? Ask for a plain-language briefing:
+safe-code can use a code graph of your whole project (built by the external [codegraph](https://github.com/colbymchenry/codegraph) tool, if installed). To ask the graph something yourself:
 
-```text
-/safe-code --explain
+```bash
+codegraph explore "how does auth work?"
 ```
 
-Plain phrases like "explain my project" work too. safe-code reads the project brain and tells you, in plain words and short paragraphs (the way a friend would explain it), what the app does, the stack, where it's at, what's in progress, and any open questions. It makes no changes and no commits.
+If codegraph is not installed, safe-code asks once and remembers your answer. Say yes (under Claude Code this also auto-allows codegraph's read-only tools) and it runs, in order: `npm i -g @colbymchenry/codegraph` (no Node -> it prints the official installer for you), `codegraph install --target <this agent> --location global --yes` (wires the MCP server into only the agent you are using — a write outside your project, made only with your yes; an unknown agent gets the command printed instead), and `codegraph init`. Say no, or run headless, and it prints those commands and continues without the graph — an optional accelerator, never a requirement. The index lives in `.codegraph/` and is never committed. codegraph sends anonymous usage stats; turn them off with `codegraph telemetry off` or `DO_NOT_TRACK=1`.
 
-## 10b. Knowledge Graph (optional)
-
-Map your whole project into a queryable code graph (powered by the external [codegraph](https://github.com/colbymchenry/codegraph) tool, if installed):
-
-```text
-/safe-code --codegraph                       # build the graph + refresh the brain's navigation map
-/safe-code --codegraph "how does auth work?"  # ask the graph a question (read-only)
-```
-
-If codegraph is not installed, safe-code asks once and remembers your answer. Say yes (under Claude Code this also auto-allows codegraph's read-only tools) and it runs, in order: `npm i -g @colbymchenry/codegraph` (no Node -> it prints the official installer for you), `codegraph install --target <this agent> --location global --yes` (wires the MCP server into only the agent you are using — a write outside your project, made only with your yes; an unknown agent gets the command printed instead), and `codegraph init`. Say no, or run headless, and it prints those commands and continues without the graph — an optional accelerator, never a requirement. The index lives in `.codegraph/` and is never committed. codegraph sends anonymous usage stats; turn them off with `codegraph telemetry off` or `DO_NOT_TRACK=1`. The old `--graphify` flag still works as an alias.
-
-When codegraph is already installed, you don't need to ask: the first `/safe-code` on a project builds the graph before it writes the brain, so the project summary starts from the real code map. (A project that already has a brain: run `/safe-code --codegraph` once.)
+When codegraph is already installed, you don't need to ask: the first `/safe-code` on a project builds the graph before it writes the brain, so the project summary starts from the real code map. (A project that already has a brain: ask your agent to run the `build-graph` skill once.)
 
 safe-code also never guesses. Before it edits or tells you something you will act on, it checks in the current session: reads the code, looks it up in the graph, runs the command, or reads the official docs for anything outside your project. What it cannot check, it reports as `unverified:` with how to check it, and asks you.
 
 It also works the way a careful senior engineer does. Before changing a file it reads the whole file, everything that calls the part being changed, and the tests that cover it. And it keeps a short written note for each area of your project (what it is for, how it works, what must never break) in `.safe-code/context/modules/`. Notes are written at setup for the most-used areas and added as work reaches the others; a note whose code has changed is marked stale and refreshed when you save. First setup on a big project takes longer because of this. To keep the cost down, the heavy reading is handed to helper agents on a cheaper, faster model when your tool allows it, and the main model checks their notes against the real code before keeping them. You can name the model yourself with a `bulk-read-model:` line in `.safe-code/context/user-preferences.md`.
 
+Your own rules come first. What you ask for now, your `CLAUDE.md` or `AGENTS.md` rules, and a workflow you already use win over safe-code's banners, checklists and approval stops. The safety rules (no push, no destructive git) always stay on.
+
 Security is part of normal work, not a separate chore. When a task touches a place where outside input meets your data (a form, a login, a database query, a file upload, a webhook), safe-code names the check that stops misuse before it writes the code, and reviews that spot again afterwards. For a deeper look, ask for a "security audit": safe-code uses Cloudflare's optional `security-audit` skill (it asks once before installing) and keeps the reports in a private, uncommitted folder. No tool can promise zero security mistakes; this lowers the odds and tells you what was not checked.
 
-Build it once — after that it stays current: with the MCP server wired, the graph re-syncs on every file change; without it, every `/safe-code` run starts with `codegraph sync` (under a second). No manual rebuilds. The same graph powers dead-code audits, impact checks, and picking which tests to run.
+Build it once — after that it stays current: with the MCP server wired, the graph re-syncs on every file change; without it, every `/safe-code` run starts with `codegraph sync` (under a second). No manual rebuilds. The same graph powers dead-code scans, impact checks, and picking which tests to run.
 
 ## 11. Helper Skills
 
@@ -317,13 +304,13 @@ safe-code internally uses helper skills when needed:
 - `review-changes` — reviews on two axes, Standards (your `code-standards.md` + a code-smell baseline) and Spec (did it do what the active spec asked: missing, scope creep, wrong), reported separately
 - `debug-issue` — builds a command that reproduces the bug *before* forming any theory, shrinks the repro, ranks 3–5 falsifiable hypotheses, probes one variable at a time, writes the regression test at the right seam, and cleans up its tagged logs
 
-Helper skills analyze first. Cleanup and refactor sweeps run only in an audit run (`--audit` or a cleanup ask), scoped and backed by evidence; a refactor you ask for directly runs in any run.
+Helper skills analyze first. A dead-code scan, a removal, or a refactor runs only when you ask for it, scoped and backed by evidence.
 
 ## 12. How safe-code knows it is done
 
 Every task in a run carries its closing check before the work starts (`check: <command> · expect: <token>`) and closes only on an observed effect — never on "exit code 0" or a tool saying "success". If you asked for several things, safe-code lists each one in `SESSION.md ## Requested` and walks the list at the end; an unobserved item blocks the "complete" claim. A task that turns out impossible is marked `[!] abandoned` with a reason and shows up in the final banner — it is never quietly dropped. A task waiting on an approval the session cannot get (say, a cleanup plan in a headless run) is `[p] parked: needs approval`: still open, counted separately in the banner (`session ended · … parked …`), and carried into the next session. Every number in that banner is re-measured at report time, not copied from mid-run notes.
 
-The banner opens with the run line (`Run: light · …`) and a `Brain:` line with the size of the context against its budget (plus `Team: on …` in team mode). It also tells you two things about git: `unpushed: N` when you have local commits not on the remote yet (left out when there are none; `no upstream` when the branch has no remote), and any `foreign` changes — files changed during the run that no task explains. safe-code reports those and leaves them as they are; it never reverts them. If another agent session is working in the same folder, safe-code says so at the start and suggests a separate worktree for longer work.
+The banner opens with the run line (`Run: light`) and a `Brain:` line with the size of the context against its budget (plus `Team: on …` in team mode). It also tells you two things about git: `unpushed: N` when you have local commits not on the remote yet (left out when there are none; `no upstream` when the branch has no remote), and any `foreign` changes — files changed during the run that no task explains. safe-code reports those and leaves them as they are; it never reverts them. If another agent session is working in the same folder, safe-code says so at the start and suggests a separate worktree for longer work.
 
 ## 13. Uninstall
 

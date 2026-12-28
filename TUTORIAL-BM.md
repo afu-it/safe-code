@@ -25,11 +25,11 @@ Pemasangan global duduk dalam `~/.agents/skills/safe-code/`. Pemasangan projek m
 - **bash** untuk skrip yang dibekalkan dan session hook: macOS dan Linux terus boleh, Windows melalui Git Bash atau WSL.
 - **git** tak wajib. Tanpa git tiada rollback, jadi safe-code tetap sediakan brain tapi jalan plan-only: dapatan dan draf je, tiada cleanup kecuali anda luluskan, dan tiada commit.
 - Boleh guna apa-apa bahasa dalam chat.
-- **codegraph** pilihan je (bahagian 10b); nak pasang perlukan Node (`npm`) atau installer rasminya.
+- **codegraph** pilihan je (bahagian 10); nak pasang perlukan Node (`npm`) atau installer rasminya.
 
 ### Privasi
 
-safe-code tak buat panggilan rangkaian dan tak hantar apa-apa ke mana-mana. Skripnya jalan offline. Satu-satunya tool pilihan, codegraph (bahagian 10b), hantar statistik penggunaan tanpa nama; matikan dengan `codegraph telemetry off` atau `DO_NOT_TRACK=1`. Kalau codegraph atau GitHub CLI dipasang, safe-code mungkin jalankan semakan read-only mereka (`codegraph upgrade --check`, `gh auth status`), yang akan hubungi servis tersebut.
+safe-code tak buat panggilan rangkaian dan tak hantar apa-apa ke mana-mana. Skripnya jalan offline. Satu-satunya tool pilihan, codegraph (bahagian 10), hantar statistik penggunaan tanpa nama; matikan dengan `codegraph telemetry off` atau `DO_NOT_TRACK=1`. Kalau codegraph atau GitHub CLI dipasang, safe-code mungkin jalankan semakan read-only mereka (`codegraph upgrade --check`, `gh auth status`), yang akan hubungi servis tersebut.
 
 ## 2. Run Pertama
 
@@ -67,7 +67,7 @@ AGENTS.md
 
 Setup juga tambah tiga baris dalam `.gitignore`: `/.safe-code/context/current-issues.md`, `/.safe-code/backups/`, dan `/.safe-code/.last-save`.
 
-Run pertama ialah run **setup**: ia isi context dengan apa yang boleh dibuktikan dari repo, self-test context tu, dan buat audit dapatan sahaja (tiada apa-apa dibuang masa run pertama). Projek baru atau yang hampir kosong dapat setup **fresh**; projek sedia ada yang dah ada sejarah sebenar dapat setup **adopt** (bahagian 6).
+Run pertama ialah run **setup**: ia isi context dengan apa yang boleh dibuktikan dari repo, dan self-test context tu. Tiada apa-apa dibuang masa run pertama. Projek baru atau yang hampir kosong dapat setup **fresh**; projek sedia ada yang dah ada sejarah sebenar dapat setup **adopt** (bahagian 6).
 
 Baris pertama balasan agent bagitahu keadaan brain: `[safe-code: no project brain — initializing now]` masa run pertama, dan `[safe-code: brain loaded @ <commit>]` dalam session seterusnya. Kalau nampak baris ni, maknanya agent kerja berdasarkan brain, bukan main teka.
 
@@ -198,19 +198,13 @@ Jika lupa dan taip `/safe-code`, safe-code auto-detect saved unfinished work dan
 
 Kalau session lepas habis tanpa `--save`, kerjanya masih dalam `SESSION.md`. `--continue` akan beritahu (`Unsaved work from the last session found in SESSION.md — merged into this run`) dan gabungkan task dan draf tu ke dalam senarai baru — tak pernah tulis ganti. Jalankan `/safe-code --save` bila nak simpan terus.
 
-## 8b. Run Ringan dan `--audit`
+## 8b. Run Ringan
 
-Bila projek dah ada brain, `/safe-code` biasa ialah **run ringan** (light): ia load brain, semak dengan commit terkini, sambung kerja yang disave atau buat apa yang anda minta, dan berhenti di situ. Ia tak cari dead code, tak audit config agent, dan tak buat sapuan refactor. Banner akhir tulis `hygiene pass skipped (light run; /safe-code --audit runs it)`.
+Bila projek dah ada brain, `/safe-code` biasa ialah **run ringan** (light): ia load brain, semak dengan commit terkini, sambung kerja yang disave atau buat apa yang anda minta, dan berhenti di situ. Ia tak cari dead code atau refactor sendiri.
 
-Nak hygiene pass penuh? Minta:
+Nak semua tu? Minta guna ayat sendiri, dalam apa-apa bahasa ("cari dead code", "buang modul lama ni", "rename X"). Untuk pembuangan, safe-code scan dulu dan tunjuk pelan. Ia terus jalan sendiri hanya bila buktinya kuat, fail tu bersih dalam git, dan boleh rollback; kalau tak, ia tunggu anda kata ya. Pembuangan dibuat satu slice demi satu, setiap satu disahkan dan ada restore pointer.
 
-```text
-/safe-code --audit
-```
-
-Minta guna ayat sendiri pun jadi, dalam apa-apa bahasa ("kemas repo ni", "cari dead code", "audit projek ni"). Run audit buat semua yang run ringan buat, tambah audit dead code, audit kepercayaan config agent, dan sapuan refactor. Apa yang betul-betul berubah masih ikut mod pelaksanaan: **A** jalankan pelan yang selamat, **B** tunjuk pelan dan tunggu anda, **C** lapor dapatan sahaja. Pembuangan dibuat satu slice demi satu, setiap satu disahkan dan ada restore pointer. Permintaan khusus ("fix bug ni", "rename X") ialah kerja anda, bukan sapuan, jadi ia kekal run ringan.
-
-Baris pertama banner akhir sebut jenis run: `Run: setup (fresh)`, `Run: setup (adopt) · Coverage: ~N%`, `Run: light`, atau `Run: audit`.
+Baris pertama banner akhir sebut jenis run: `Run: setup (fresh)`, `Run: setup (adopt) · Coverage: ~N%`, atau `Run: light`.
 
 ## 9. Save Kerja
 
@@ -222,17 +216,19 @@ Tutup session dengan:
 
 Save akan apply draft context/docs yang dibuat sepanjang session (disimpan bawah `SESSION.md ## Drafts`), tulis resume state, append safe logs, wipe temporary session memory, dan pecahkan session jadi beberapa atomic conventional commit — local sahaja. Ia tidak push.
 
+Agent cuma tulis nota. Script yang datang sekali dengan skill, `scripts/save.sh`, buat yang lain: ia semak nota, commit kod anda, cop nota, dan commit nota paling akhir. Kalau ada yang tertinggal atau salah turutan, ia tolak, beritahu sebabnya, dan tak ubah apa-apa. Kalau satu commit gagal separuh jalan (contohnya git hook gagal), agent betulkan puncanya dan jalankan semula; langkah yang dah siap dilangkau. Kalau `.gitignore` anda tiada baris untuk `.safe-code/.last-save` dan `.safe-code/backups/`, script tambah sendiri dalam satu commit berasingan. Perubahan anda sendiri dalam `.gitignore` tak akan di-commit melainkan agent namakan fail itu.
+
 Six-File Save Rule: setiap `/safe-code --save` update semua enam fail session dalam `.safe-code/`; fail yang tiada content baru tetap dapat date stamp terkini.
 
 Save juga jaga brain supaya tak membengkak. Fail context ada bajet lebih kurang 300 baris semuanya (`AGENTS.md` lebih kurang 120): fakta yang dah basi atau diganti dengan entry lebih baru dipindah ke sejarah `LOG.md`, satu baris setiap satu, tak pernah dipadam senyap. Banner tunjuk `Brain: N lines (budget 300)`. Command yang jalan hijau dalam session ni dapat cop `verified:` baru dalam `AGENTS.md`.
 
-Setiap commit yang safe-code buat diakhiri dengan trailer `Safe-Code: <version>`. Itu cara run seterusnya bezakan commit safe-code sendiri daripada kerja baru bila ia semak sama ada brain dah lari.
+Setiap commit yang safe-code buat diakhiri dengan trailer `Safe-Code: <version>`. Jadi senang nak cari commit tu dalam history.
 
 Save cuma commit fail yang disentuh oleh session ni. Kalau ada benda lain berubah dalam working tree anda (agent lain, terminal lain, atau anda sendiri), safe-code senaraikan ia sebagai `foreign` dan biarkan — ia tak pernah revert atau commit perubahan yang bukan dia buat.
 
 ### Simpan brain di luar git (local-only)
 
-Tak nak commit `.safe-code/`? Masukkan `.safe-code/` (atau `.safe-code/context/`) dalam `.gitignore`. safe-code akan kesan mana-mana satu sendiri: `--save` tetap update enam fail tu dalam disk (buat backup dulu dan semak tiada fail yang terpotong tanpa sengaja), commit perubahan kod dan setup anda sahaja, dan baris `Brain:` dalam banner tambah `local-only (gitignored)`. Kalau anda ignore fail session je (contohnya `SESSION.md`), itu bukan brain local-only; itu team mode (bahagian 9b). Harganya: brain tu cuma wujud dalam mesin ni. Dah pernah commit sebelum ni? Git masih track fail-fail tu sampai anda run `git rm -r --cached .safe-code` — safe-code akan paparkan arahan tu untuk anda, tapi takkan run sendiri.
+Tak nak commit `.safe-code/`? Masukkan `.safe-code/` (atau `.safe-code/context/`) dalam `.gitignore`. safe-code akan kesan mana-mana satu sendiri: `--save` tetap update enam fail tu dalam disk (simpan satu salinan dan tolak save kalau satu nota hilang lebih separuh barisnya), commit perubahan kod dan setup anda sahaja, dan baris `Brain:` dalam banner tambah `local-only (gitignored)`. Kalau anda ignore fail session je (contohnya `SESSION.md`), itu bukan brain local-only; itu team mode (bahagian 9b). Harganya: brain tu cuma wujud dalam mesin ni. Dah pernah commit sebelum ni? Git masih track fail-fail tu sampai anda run `git rm -r --cached .safe-code` — safe-code akan paparkan arahan tu untuk anda, tapi takkan run sendiri.
 
 Save juga buat **retro** ringkas — apa-apa yang buat agent lambat atau tersilap dalam run ni (fail yang susah dijumpai, check yang boleh tangkap kesilapan, baris arahan yang tak beri kesan) masuk `BACKLOG.md` sebagai item `retro:`. Tiada dapatan, tiada tulisan.
 
@@ -242,7 +238,7 @@ Ada jurnal peribadi di luar repo? Letak path penuhnya dalam `.safe-code/context/
 
 Lupa `--save` ialah satu-satunya kegagalan sebenar, dan chat baru tak patut mula macam orang buta. safe-code bekalkan satu hook pilihan untuk Claude Code yang jalan bila session bermula:
 
-- **Brief:** ia bagi agent satu brief pendek (paling banyak 15 baris): projek ni apa, langkah seterusnya dari session lepas, soalan terbuka, dan amaran kalau brain dah lapuk. Agent terus faham keadaan sebelum baca apa-apa. Brief ni baca beberapa baris tu je, tak pernah baca `current-issues.md` atau isi draf.
+- **Brief:** ia bagi agent satu brief pendek (paling banyak 15 baris): projek ni apa, langkah seterusnya dari session lepas, soalan terbuka, dan baris nota yang sebut fail atau folder yang dah hilang sejak save terakhir. Commit baru semata-mata tak keluarkan amaran. Agent terus faham keadaan sebelum baca apa-apa. Brief ni tak pernah baca `current-issues.md` atau isi draf.
 - **Peringatan save:** bila session sebelum ni tinggalkan kerja `.safe-code/` yang belum disave, anda nampak satu baris mesej suruh run `/safe-code --save`. Kalau tak ada apa-apa, tiada mesej.
 
 Tak pernah commit, tak pernah sekat, dan tak buat panggilan rangkaian. `/safe-code` akan tawar untuk pasang hook ni setiap kali run bawah Claude Code sampai anda kata ya atau tak. Kalau ya, ia ditulis dalam `.claude/settings.local.json` untuk projek ni (tak di-commit). Kalau anda dah guna hook global, bagitahu je dan safe-code berhenti tawar. Kalau skill tu duduk di tempat lain selain folder biasa, tawaran tu guna path tempat skill itu di-load. Nak guna untuk semua projek? Pasang sendiri sekali (pemasangan global):
@@ -272,36 +268,27 @@ Monorepo dapat **satu brain di root**. safe-code jumpa brain tu dari mana-mana d
 
 Package yang ada command atau perangkap sendiri boleh dapat `AGENTS.md` pendek sendiri (paling banyak lebih kurang 40 baris: command dan perangkap package tu je, tiada salinan rule root). `AGENTS.md` di root pautkan setiap satu di bawah `## Packages`. Agent yang baca `AGENTS.md` akan ambil yang paling dekat bila kerja dalam folder tu; bawah Claude Code, safe-code tambah bridge `CLAUDE.md` nipis di sebelahnya.
 
-## 10. Explain Projek Anda (read-only)
+## 10. Knowledge Graph (pilihan)
 
-Lupa projek sendiri buat apa? Minta penerangan bahasa mudah:
+safe-code boleh guna code graph untuk seluruh projek anda (dibina oleh tool luaran [codegraph](https://github.com/colbymchenry/codegraph), kalau dipasang). Nak tanya graph tu sendiri:
 
-```text
-/safe-code --explain
+```bash
+codegraph explore "macam mana auth jalan?"
 ```
 
-Ayat biasa macam "explain my project" atau "apa projek aku" pun jadi. safe-code baca otak projek dan beritahu anda, dalam bahasa mudah dan perenggan pendek (macam kawan terangkan), app ni buat apa, stack-nya, status sekarang, apa yang tengah dibuat, dan soalan terbuka. Ia tidak ubah apa-apa dan tidak commit.
+Kalau codegraph tak dipasang, safe-code tanya sekali dan ingat jawapan anda. Kalau anda kata ya (dalam Claude Code ini juga benarkan tool read-only codegraph tanpa prompt), ia jalankan ikut turutan: `npm i -g @colbymchenry/codegraph` (tiada Node -> ia cetak installer rasmi untuk anda), `codegraph install --target <agent ini> --location global --yes` (sambung MCP server ke agent yang anda guna je — tulisan di luar projek, dibuat hanya dengan ya anda; agent yang tak dikenali dapat arahan dicetak je), dan `codegraph init`. Kalau anda kata tak nak, atau run headless, ia cetak arahan-arahan tu dan teruskan tanpa graph — ia pemecut pilihan, bukan keperluan. Index duduk dalam `.codegraph/` dan tidak pernah di-commit. codegraph hantar statistik penggunaan tanpa nama; matikan dengan `codegraph telemetry off` atau `DO_NOT_TRACK=1`.
 
-## 10b. Knowledge Graph (pilihan)
-
-Petakan seluruh projek anda jadi code graph yang boleh ditanya (dikuasakan oleh tool luaran [codegraph](https://github.com/colbymchenry/codegraph), jika dipasang):
-
-```text
-/safe-code --codegraph                         # bina graph + segarkan peta navigasi otak projek
-/safe-code --codegraph "macam mana auth jalan?"  # tanya graph soalan (read-only)
-```
-
-Kalau codegraph tak dipasang, safe-code tanya sekali dan ingat jawapan anda. Kalau anda kata ya (dalam Claude Code ini juga benarkan tool read-only codegraph tanpa prompt), ia jalankan ikut turutan: `npm i -g @colbymchenry/codegraph` (tiada Node -> ia cetak installer rasmi untuk anda), `codegraph install --target <agent ini> --location global --yes` (sambung MCP server ke agent yang anda guna je — tulisan di luar projek, dibuat hanya dengan ya anda; agent yang tak dikenali dapat arahan dicetak je), dan `codegraph init`. Kalau anda kata tak nak, atau run headless, ia cetak arahan-arahan tu dan teruskan tanpa graph — ia pemecut pilihan, bukan keperluan. Index duduk dalam `.codegraph/` dan tidak pernah di-commit. codegraph hantar statistik penggunaan tanpa nama; matikan dengan `codegraph telemetry off` atau `DO_NOT_TRACK=1`. Flag lama `--graphify` masih jalan sebagai alias.
-
-Kalau codegraph dah dipasang, anda tak payah minta: `/safe-code` yang pertama pada sesuatu projek bina graph dulu sebelum tulis otak projek, jadi ringkasan projek bermula dari peta kod sebenar. (Projek yang dah ada otak: jalankan `/safe-code --codegraph` sekali.)
+Kalau codegraph dah dipasang, anda tak payah minta: `/safe-code` yang pertama pada sesuatu projek bina graph dulu sebelum tulis otak projek, jadi ringkasan projek bermula dari peta kod sebenar. (Projek yang dah ada otak: minta agent anda jalankan skill `build-graph` sekali.)
 
 safe-code juga tak pernah meneka. Sebelum ia ubah kod atau beritahu sesuatu yang anda akan ikut, ia semak dalam sesi semasa: baca kod, cari dalam graph, jalankan arahan, atau baca dokumen rasmi untuk benda di luar projek anda. Apa yang ia tak dapat semak, ia lapor sebagai `unverified:` bersama cara nak semak, dan tanya anda.
 
 Ia juga bekerja macam senior engineer yang teliti. Sebelum ubah sesuatu fail, ia baca seluruh fail itu, semua yang panggil bahagian yang nak diubah, dan test yang meliputinya. Ia juga simpan nota ringkas bertulis untuk setiap bahagian projek anda (untuk apa, macam mana ia jalan, apa yang tak boleh rosak) dalam `.safe-code/context/modules/`. Nota ditulis masa setup untuk bahagian paling banyak diguna dan ditambah bila kerja sampai ke bahagian lain; nota yang kodnya dah berubah ditanda basi dan disegarkan masa anda save. Setup pertama projek besar jadi lebih lama sebab ini. Untuk jimat kos, kerja membaca yang berat diserah kepada agent pembantu yang guna model lebih murah dan laju bila tool anda benarkan, dan model utama semak nota mereka dengan kod sebenar sebelum simpan. Anda boleh namakan model itu sendiri dengan baris `bulk-read-model:` dalam `.safe-code/context/user-preferences.md`.
 
+Peraturan anda sendiri didahulukan. Apa yang anda minta sekarang, peraturan dalam `CLAUDE.md` atau `AGENTS.md` anda, dan cara kerja yang anda dah guna mengatasi banner, checklist dan hentian kelulusan safe-code. Peraturan keselamatan (tiada push, tiada git yang memusnahkan) sentiasa kekal.
+
 Keselamatan jadi sebahagian kerja biasa, bukan kerja berasingan. Bila sesuatu kerja sentuh tempat di mana input luar bertemu data anda (borang, login, query database, muat naik fail, webhook), safe-code namakan semakan yang halang salah guna sebelum ia tulis kod, dan semak tempat itu sekali lagi selepas siap. Nak semakan lebih dalam, minta "security audit": safe-code guna skill pilihan `security-audit` daripada Cloudflare (ia tanya sekali sebelum pasang) dan simpan laporan dalam folder peribadi yang tak di-commit. Tiada tool boleh janji sifar kesilapan keselamatan; ini kurangkan kemungkinan dan beritahu apa yang belum disemak.
 
-Bina sekali sahaja — lepas tu ia sentiasa terkini: kalau MCP server dah disambung, graph sync semula setiap kali fail berubah; kalau tak, setiap run `/safe-code` mula dengan `codegraph sync` (bawah satu saat). Tak payah rebuild manual. Graph yang sama juga dipakai untuk audit dead code, semak impak, dan pilih test mana nak dijalankan.
+Bina sekali sahaja — lepas tu ia sentiasa terkini: kalau MCP server dah disambung, graph sync semula setiap kali fail berubah; kalau tak, setiap run `/safe-code` mula dengan `codegraph sync` (bawah satu saat). Tak payah rebuild manual. Graph yang sama juga dipakai untuk cari dead code, semak impak, dan pilih test mana nak dijalankan.
 
 ## 11. Helper Skills
 
@@ -317,13 +304,13 @@ safe-code guna helper skills secara internal bila perlu:
 - `review-changes` — review atas dua paksi, Standards (`code-standards.md` anda + senarai code smell asas) dan Spec (adakah ia buat apa yang spec aktif minta: tertinggal, scope creep, salah), dilapor berasingan
 - `debug-issue` — bina command yang boleh reproduce bug *sebelum* buat teori, kecilkan repro, susun 3–5 hipotesis yang boleh diuji, probe satu pembolehubah pada satu masa, tulis regression test di seam yang betul, dan bersihkan log bertag
 
-Helper skills analyze dahulu. Sapuan cleanup dan refactor hanya jalan dalam run audit (`--audit` atau bila anda minta kemas), dengan scope jelas dan ada bukti; refactor yang anda minta terus boleh jalan dalam mana-mana run.
+Helper skills analyze dahulu. Cari dead code, buang kod, atau refactor hanya jalan bila anda minta, dengan scope jelas dan ada bukti.
 
 ## 12. Macam mana safe-code tahu ia dah siap
 
 Setiap task dalam satu run bawa check penutupnya sebelum kerja bermula (`check: <command> · expect: <token>`) dan hanya ditutup atas kesan yang diperhati — bukan "exit code 0" atau tool kata "success". Kalau anda minta beberapa perkara, safe-code senaraikan setiap satu dalam `SESSION.md ## Requested` dan semak senarai itu di hujung; item yang tak diperhati menghalang dakwaan "siap". Task yang rupanya mustahil ditanda `[!] abandoned` dengan sebab dan muncul dalam banner akhir — tak pernah digugurkan senyap. Task yang tunggu kelulusan yang session tak boleh dapat (contohnya pelan cleanup dalam run headless) ditanda `[p] parked: needs approval`: masih terbuka, dikira berasingan dalam banner (`session ended · … parked …`), dan dibawa ke session seterusnya. Setiap nombor dalam banner itu diukur semula masa lapor, bukan disalin dari nota tengah run.
 
-Banner dibuka dengan baris run (`Run: light · …`) dan baris `Brain:` yang tunjuk saiz context berbanding bajetnya (tambah `Team: on …` dalam team mode). Ia juga bagitahu dua perkara pasal git: `unpushed: N` bila ada commit local yang belum ada di remote (tak ditunjuk kalau kosong; `no upstream` kalau branch tu tiada remote), dan apa-apa perubahan `foreign` — fail yang berubah masa run tapi tiada task yang boleh terangkan. safe-code lapor dan biarkan saja; ia tak pernah revert. Kalau ada session agent lain tengah kerja dalam folder yang sama, safe-code beritahu di awal run dan cadangkan worktree berasingan untuk kerja yang panjang.
+Banner dibuka dengan baris run (`Run: light`) dan baris `Brain:` yang tunjuk saiz context berbanding bajetnya (tambah `Team: on …` dalam team mode). Ia juga bagitahu dua perkara pasal git: `unpushed: N` bila ada commit local yang belum ada di remote (tak ditunjuk kalau kosong; `no upstream` kalau branch tu tiada remote), dan apa-apa perubahan `foreign` — fail yang berubah masa run tapi tiada task yang boleh terangkan. safe-code lapor dan biarkan saja; ia tak pernah revert. Kalau ada session agent lain tengah kerja dalam folder yang sama, safe-code beritahu di awal run dan cadangkan worktree berasingan untuk kerja yang panjang.
 
 ## 13. Uninstall
 

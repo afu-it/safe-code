@@ -5,7 +5,7 @@ Loaded on demand by Step 3e, right before the run's first commit (normally insid
 ### Commit identity
 
 1. Read `git config user.name` and `git config user.email` (effective values, from inside the project).
-2. Read the `## Git Identity` block (`name:` / `email:`) from `.safe-code/context/user-preferences.local.md` first (per-developer, gitignored; a value there wins), else from `user-preferences.md`; `-` or empty counts as unset. If a block is set, compare. **Mismatch -> stop before committing**: print the project-local fix (`git config user.name "<name>"` + `git config user.email "<email>"`) and wait; a commit under the wrong identity is not reversible once pushed by the user later.
+2. Read the `## Git Identity` block (`name:` / `email:`) from `.safe-code/context/user-preferences.local.md` first (per-developer, gitignored; a value there wins), else from `user-preferences.md`; `-` or empty counts as unset. If a block is set, compare. **Mismatch -> stop before committing**: print the project-local fix (`git config user.name "<name>"` + `git config user.email "<email>"`) and wait; a commit under the wrong identity is not reversible once pushed by the user later. `save.sh` refuses this mismatch too.
 3. If no block is set, check the two silent-leak shapes below. **Only when one is flagged**, draft a `## Git Identity` entry in `SESSION.md` for the user to confirm at `--save` (in team mode it is applied to `user-preferences.local.md`, never the shared file — `references/team-mode.md`, Per-developer preferences); nothing flagged -> draft nothing, `identity: ok`:
    - email is empty or `<user>@<Machine>.local` -> git derived it from the OS account; the machine name and the OS full name would land in every commit.
    - `user.name` looks like a full legal name while the remote owner is a handle -> the user may want the handle instead.
@@ -16,7 +16,7 @@ Loaded on demand by Step 3e, right before the run's first commit (normally insid
 When the remote is a hosting platform with a CLI on PATH (`gh` for github.com; skip otherwise): read the active account (`gh auth status`, active row) and the remote owner from the URL. Different -> report one line, `Push account: <active> — remote owner <owner>`, and print a push-once command for the user to run themselves. It authenticates this one push as `<owner>` without switching the active account — switching would change the account for every repo and every other session on the machine, so safe-code never suggests it:
 
 ```
-T=$(gh auth token --user <owner>); git -c credential.helper= -c "http.https://github.com/.extraheader=Authorization: Basic $(printf '<owner>:%s' "$T" | base64)" push origin <branch>
+GH_TOKEN="$(gh auth token --user <owner>)" git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin <branch>
 ```
 
 Two failure shapes to recognise when the user reports a failed push:

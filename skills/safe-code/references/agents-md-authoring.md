@@ -78,7 +78,7 @@ Read before resuming safe-code work:
 <!-- Env vars (key names only), setup gotchas, package manager, non-obvious repo facts. -->
 
 ## Key Rules
-- Never read or write outside the project root.
+- Write project files only inside the project root.
 - Keep context updates drafted during work and finalized on `/safe-code --save`.
 - Verify before claiming completion.
 - Do not commit or publish `.safe-code/context/current-issues.md`.

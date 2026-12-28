@@ -2,7 +2,7 @@
 
 Before a deployment involving a database, check the project toolchain, changed migration history and the actual deploy entry point. Never edit shipped SQL or apply remote migrations for this check. Verify the backup and rollback plan. Run existing checks first. Stop the release on failure, missing tools, partial history or an unsupported engine.
 
-For a trusted, flat SQLite or Cloudflare D1 directory with ordered numbered SQL, run the bundled script from the project root using Python 3.9 or later.
+For a trusted SQLite or Cloudflare D1 directory with ordered numbered SQL at its top level (a subfolder without SQL, such as Drizzle's meta/, is fine), run the bundled script from the project root using Python 3.9 or later.
 
     python3 -I -B <skill-dir>/scripts/check-migrations.py migrations
 

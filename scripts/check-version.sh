@@ -59,10 +59,11 @@ pass "source of truth: SKILL.md frontmatter = $SRC"
 echo
 
 FAILS=0
-check() { # check <label> <found-version> ; empty found = "not present" (skipped)
+check() { # check <label> <found-version> ; a mention that disappeared is a failure too
 	local label="$1" found="$2"
 	if [ -z "$found" ]; then
-		info "$label: not present (skipped)"
+		fail "$label: not found (expected $SRC)"
+		FAILS=$((FAILS + 1))
 	elif [ "$found" = "$SRC" ]; then
 		pass "$label = $found"
 	else
@@ -84,6 +85,11 @@ else
 	info "README.md: not found (skipped)"
 fi
 
+# ---- release notes: newest entry in CHANGELOG.md and README "What's New" ------
+newest() { sed -nE 's/^\*\*v([0-9]+\.[0-9]+(\.[0-9]+)?)\*\* —.*/\1/p' | head -1; }
+[ -f "$ROOT/CHANGELOG.md" ] && check "CHANGELOG.md newest entry" "$(newest <"$ROOT/CHANGELOG.md")"
+[ -f "$README" ] && check "README.md What's New newest entry" "$(sed -n "/^## What's New/,\$p" "$README" | newest)"
+
 # ---- Step 8 summary banner: === safe-code vX.Y session complete === ---------
 BANNER="$(grep -oE 'safe-code v[0-9]+\.[0-9]+(\.[0-9]+)? session complete' "$SKILL" | head -1 | sed -E 's/^safe-code v//; s/ session complete$//')"
 check "SKILL.md Step 8 banner" "$BANNER"
@@ -100,7 +106,7 @@ if [ -f "$EXAMPLES" ]; then
 		FOUND_ANY=1
 		check "examples.md banner" "$EBAN"
 	done < <(grep -oE 'safe-code v[0-9]+\.[0-9]+(\.[0-9]+)? session (complete|ended)' "$EXAMPLES" | sed -E 's/^safe-code v//; s/ session (complete|ended)$//')
-	[ "$FOUND_ANY" -eq 0 ] && info "examples.md banner: not present (skipped)"
+	[ "$FOUND_ANY" -eq 0 ] && check "examples.md banner" ""
 else
 	info "examples.md: not found (skipped)"
 fi

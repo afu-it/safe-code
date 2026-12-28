@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Deterministic fixture tests for the scripts shipped with the skill:
-#   skills/safe-code/scripts/{check.sh,migrate.sh,save-reminder.sh}
+#   skills/safe-code/scripts/{check.sh,migrate.sh,save-reminder.sh,save.sh}
 # plus the root shims in scripts/.
 #
 # - bash 3.2 compatible (macOS /bin/bash) and Linux bash; no network
@@ -303,6 +303,48 @@ t "check: untracked security report, not ignored -> exit 0 + warn" has "$LAST_OU
 t "check: untracked security report -> exit 0" same "$RC" 0
 rm -rf .safe-code/security
 
+# C2c: a private file deleted on disk is still published while git tracks it
+printf '# issues\n' >.safe-code/context/current-issues.md
+g add -f .safe-code/context/current-issues.md && g commit -qm issues-again
+rm .safe-code/context/current-issues.md
+run "$CHECK"
+t "check: tracked current-issues.md missing on disk -> exit 1" same "$RC" 1
+g rm -q --cached .safe-code/context/current-issues.md && g commit -qm untrack-again
+
+# C2d: any ignore rule counts, not only one spelled in this folder's .gitignore
+printf '# issues\n' >.safe-code/context/current-issues.md
+printf '/.safe-code/\n' >.gitignore
+run "$CHECK"
+t "check: private file ignored by a wider rule -> no .gitignore warning" hasnt "$LAST_OUT" "add '/.safe-code/context/current-issues.md'"
+printf '/.safe-code/.last-save\n/.safe-code/backups/\n' >.gitignore
+run "$CHECK"
+t "check: private file not ignored -> .gitignore warning" has "$LAST_OUT" "add '/.safe-code/context/current-issues.md'"
+rm .safe-code/context/current-issues.md
+g checkout -q -- .gitignore
+
+# C2e: scratch-file scan covers the project's own files only
+mkdir -p node_modules/dep
+: >node_modules/dep/old.bak
+: >own.bak
+printf 'node_modules/\n' >>.gitignore
+run "$CHECK"
+t "check: scratch file of the project -> listed" has "$LAST_OUT" 'own\.bak'
+t "check: scratch file in ignored dependencies -> not listed" hasnt "$LAST_OUT" 'old\.bak'
+rm -rf node_modules own.bak
+g checkout -q -- .gitignore
+
+# C2f: an idle project is only told to save when SESSION.md holds unsaved work
+touch -t 202001010000 .safe-code/SESSION.md
+touch -t 202001010001 .safe-code/.last-save
+run "$CHECK"
+t "check: saved and idle for weeks -> no stale SESSION.md warning" hasnt "$LAST_OUT" 'SESSION\.md not touched'
+printf -- '- [~] half done\n' >>.safe-code/SESSION.md
+touch -t 202001010002 .safe-code/SESSION.md
+run "$CHECK"
+t "check: old unsaved work -> stale SESSION.md warning" has "$LAST_OUT" 'SESSION\.md not touched'
+g checkout -q -- .safe-code/SESSION.md
+rm -f .safe-code/.last-save
+
 # C3: local-only paths
 touch .safe-code/.last-save
 g add -f .safe-code/.last-save && g commit -qm stamp
@@ -441,7 +483,7 @@ t "hook: hookEventName is SessionStart" same "$(json_event "$LAST_OUT")" Session
 t "hook: brief <= 15 lines" lines_le "$(json_ctx "$LAST_OUT")" 15
 t "hook: brief carries the AGENTS.md project line" has "$(json_ctx "$LAST_OUT")" '^Project: Small API for tests\.'
 t "hook: saved -> no systemMessage" not json_has "$LAST_OUT" systemMessage
-t "hook: no last_synced_commit -> never-synced line" has "$(json_ctx "$LAST_OUT")" 'never synced'
+t "hook: no last_synced_commit -> no warning, nothing to act on" hasnt "$(json_ctx "$LAST_OUT")" 'synced|Likely wrong'
 
 printf -- '- [ ] y\n' >>.safe-code/SESSION.md
 hook
@@ -546,25 +588,98 @@ printf 'note\n' >>.safe-code/SESSION.md
 hook
 t "hook: team, untracked brain, SESSION newer than stamp -> plain --save reminder" has "$LAST_OUT" '"systemMessage":"[^"]*run /safe-code --save'
 
-# S6: freshness via the Safe-Code: trailer
+# S6: the brief names a note only when that note is likely wrong
 mkrepo
 brain
+mkdir -p src/legacy
+printf 'a\n' >src/old.ts
+printf 'b\n' >src/keep.ts
+printf 'c\n' >src/legacy/one.ts
+printf '# architecture\n- Upload lives in `src/old.ts`.\n- Kept: src/keep.ts:12 and src/never-existed.ts\n- Older code: src/legacy/.\n' >.safe-code/context/architecture.md
 commit
-stamp="$(g rev-parse --short HEAD)"
-printf '# Progress Tracker\nlast_synced_commit: %s\n## Open Questions\n- None yet.\n' "$stamp" >.safe-code/context/progress-tracker.md
-g commit -qam "docs: sync .safe-code session files" -m "Safe-Code: 5.0"
+S6="$(g rev-parse HEAD)"
+printf '# Progress Tracker\nlast_synced_commit: %s\n## Open Questions\n- None yet.\n' "$S6" >.safe-code/context/progress-tracker.md
+commit "docs: sync" 
+i=0
+while [ $i -lt 5 ]; do
+	printf '%s\n' "$i" >>src/keep.ts
+	commit "feat: ordinary work $i"
+	i=$((i + 1))
+done
 hook
-t "hook: only Safe-Code: trailer commits since stamp -> fresh" hasnt "$(json_ctx "$LAST_OUT")" 'Brain freshness'
-printf 'x\n' >a.txt
-commit "feat: a"
+t "hook: ordinary commits, every note still right -> silent" hasnt "$(json_ctx "$LAST_OUT")" 'STALE|freshness|trailer|Likely wrong'
+printf 'wip\n' >>src/keep.ts
+rm src/old.ts
 hook
-t "hook: one foreign commit -> STALE 1" has "$(json_ctx "$LAST_OUT")" 'STALE - 1 commit'
-printf '# Progress Tracker\nlast_synced_commit: deadbeef\n' >.safe-code/context/progress-tracker.md
+t "hook: uncommitted work -> no working-tree or stale line" hasnt "$(json_ctx "$LAST_OUT")" 'Working tree|Likely wrong'
+g checkout -q -- src
+g rm -q src/old.ts && g commit -qm "refactor: new uploader"
 hook
-t "hook: stamp not in history -> possibly stale" has "$(json_ctx "$LAST_OUT")" 'not in this history'
-printf '# Progress Tracker\nlast_synced_commit: --output=%s/pwned\n' "$WORK" >.safe-code/context/progress-tracker.md
+CTX="$(json_ctx "$LAST_OUT")"
+t "hook: a cited file is gone -> valid JSON" json_ok "$LAST_OUT"
+t "hook: a cited file is gone -> names the note, line and path" has "$CTX" '^Likely wrong: \.safe-code/context/architecture\.md:2 names src/old\.ts, which is gone since the last save'
+t "hook: paths that exist or never existed -> not named" hasnt "$CTX" 'keep\.ts|never-existed'
+t "hook: next to a wrong note the brief keeps its other lines" has "$CTX" '^Project: Small API for tests\.'
+g rm -rq src/legacy && g commit -qm "refactor: drop legacy"
 hook
-t "hook: non-hex stamp -> 'not a commit hash'" has "$(json_ctx "$LAST_OUT")" 'not a commit hash'
+t "hook: a cited folder is gone -> named too" has "$(json_ctx "$LAST_OUT")" 'architecture\.md:4 names src/legacy,'
+sed 's/^- Upload.*/- Upload: src\/old.ts was replaced by src\/keep.ts./; /legacy/d' .safe-code/context/architecture.md >a.tmp && mv a.tmp .safe-code/context/architecture.md
+hook
+t "hook: the line was corrected after the file went -> silent" hasnt "$(json_ctx "$LAST_OUT")" 'Likely wrong'
+g checkout -q -- .safe-code
+
+# a squash merge leaves the stamp outside HEAD's history: same answer
+g branch -q side "$S6"
+g checkout -q side
+printf 'x\n' >side.txt
+commit "feat: side"
+printf '# Progress Tracker\nlast_synced_commit: %s\n' "$(g rev-parse HEAD)" >"$WORK/tracker"
+g checkout -q main
+cp "$WORK/tracker" .safe-code/context/progress-tracker.md
+hook
+CTX="$(json_ctx "$LAST_OUT")"
+t "hook: stamp on a squashed branch -> still names the wrong note" has "$CTX" 'architecture\.md:2 names src/old\.ts'
+t "hook: stamp on a squashed branch -> no history warning" hasnt "$CTX" 'ancestor|history'
+
+# many wrong lines stay inside the brief's limit
+g checkout -q -- .safe-code
+i=0
+while [ $i -lt 9 ]; do
+	printf 'x\n' >"src/f$i.ts"
+	printf -- '- f%d: src/f%d.ts\n' $i $i >>.safe-code/context/code-standards.md
+	i=$((i + 1))
+done
+commit "feat: many"
+printf '# Progress Tracker\nlast_synced_commit: %s\n' "$(g rev-parse HEAD)" >.safe-code/context/progress-tracker.md
+g rm -q src/f?.ts && commit "refactor: gone"
+hook
+CTX="$(json_ctx "$LAST_OUT")"
+t "hook: nine wrong lines -> three named" same "$(printf '%s\n' "$CTX" | grep -c '^Likely wrong')" 3
+t "hook: nine wrong lines -> the rest counted" has "$CTX" '6 more'
+t "hook: nine wrong lines -> brief <= 15 lines" lines_le "$CTX" 15
+
+# a gitignored brain has no history of its own notes: still named
+mkrepo
+brain
+printf '/.safe-code/\n' >.gitignore
+mkdir src
+printf 'a\n' >src/old.ts
+printf '# architecture\n- Upload: src/old.ts\n' >.safe-code/context/architecture.md
+commit
+printf '# Progress Tracker\nlast_synced_commit: %s\n' "$(g rev-parse HEAD)" >.safe-code/context/progress-tracker.md
+g commit -q --allow-empty -m "feat: no trailer"
+hook
+t "hook: gitignored brain, ordinary commit -> silent" hasnt "$(json_ctx "$LAST_OUT")" 'STALE|Likely wrong'
+g rm -q src/old.ts && g commit -qm "refactor: gone"
+hook
+t "hook: gitignored brain, cited file gone -> named" has "$(json_ctx "$LAST_OUT")" 'architecture\.md:2 names src/old\.ts'
+
+# a stamp that cannot be used says nothing in the brief and never reaches git as an option
+for bad in deadbeef "--output=$WORK/pwned"; do
+	printf '# Progress Tracker\nlast_synced_commit: %s\n' "$bad" >.safe-code/context/progress-tracker.md
+	hook
+	t "hook: unusable stamp ($(printf '%.8s' "$bad")) -> silent" hasnt "$(json_ctx "$LAST_OUT")" 'synced|Likely wrong'
+done
 t "hook: non-hex stamp never reaches git (no file written)" test ! -e "$WORK/pwned" -a ! -e "$WORK/pwned..HEAD"
 
 # S7: monorepo root from a subfolder (hook payload cwd) + root shim
@@ -583,7 +698,19 @@ printf -- '- [~] wip\n' >.safe-code/SESSION.md
 hook
 t "hook: no git -> valid JSON" json_ok "$LAST_OUT"
 t "hook: no git, [~] -> systemMessage" json_has "$LAST_OUT" systemMessage
-t "hook: no git -> no freshness line" hasnt "$(json_ctx "$LAST_OUT")" 'Brain freshness'
+
+# S9: the hook never writes to the repo, not even git's index cache
+mkrepo
+brain
+printf 'code\n' >app.txt
+commit
+sleep 1
+touch app.txt .safe-code/ACTIVE.md
+BEFORE="$(sha .git/index)"
+hook
+t "hook: .git/index left unchanged" same "$(sha .git/index)" "$BEFORE"
+
+. "$REPO/tests/scripts/save.sh"
 
 # =============================================================================
 section "tracker and session brief consistency"

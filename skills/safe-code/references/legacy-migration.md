@@ -38,7 +38,7 @@ nothing, move nothing.
    - the six session files (`ACTIVE.md`, `SESSION.md`, `LOG.md`, `BACKLOG.md`, `MEMORY.md`, `safe-refactor-code.md`) -> `.safe-code/`
    - safe-code's named files in root `context/` (and `context/feature-specs/*.md`) -> `.safe-code/context/`
    - root `CHANGELOG.md` -> `.safe-code/CHANGELOG.md` **only** when the v3 gitignore entry is present (otherwise it is the project's own changelog)
-2. Never overwrite: if the destination file already exists, keep the legacy file in place, report the conflict, and let the user merge.
+2. Never overwrite: `scripts/migrate.sh --apply` moves nothing when any destination already exists. Report the conflict, let the user merge that file, then run it again.
 3. Patch old config to the new version wherever the repo uses it:
    - `.gitignore`: replace `/context/current-issues.md` with `/.safe-code/context/current-issues.md`
    - `AGENTS.md`: rewrite Read First paths and any `context/`, `.agents/`, `.codex/agents/` references to `.safe-code/` paths

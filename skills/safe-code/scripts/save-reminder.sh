@@ -16,8 +16,10 @@
 #
 # The brief reads only: the AGENTS.md project line (or the project-overview.md
 # Overview line), ACTIVE.md Last Session `next_action:`/`saved_at:`,
-# progress-tracker.md Open Questions + `last_synced_commit:`, and git history
-# names. Never current-issues.md, never SESSION.md content (only its markers).
+# progress-tracker.md Open Questions, and the paths named by the notes that describe the
+# project: a note is reported only when it names a path that existed at the last save and
+# is gone now (tracker-status.sh --stale). Commits since the last save are not a warning.
+# Never current-issues.md, never SESSION.md content (only its markers).
 #
 # "Unsaved" means:
 #   - local-only brain  (.gitignore names .safe-code/ or .safe-code/context/ —
@@ -50,6 +52,8 @@
 #   Hook payload on stdin naming an event other than SessionStart (e.g. an
 #   older `Stop` wiring) -> silent exit 0.
 set -u
+# plain `git status` rewrites .git/index, which can block a git command in another session
+export GIT_OPTIONAL_LOCKS=0
 
 PLAIN=0
 BRIEF=1
@@ -59,7 +63,7 @@ for arg in "$@"; do
 	--plain) PLAIN=1 ;;
 	--no-brief) BRIEF=0 ;;
 	-h | --help)
-		sed -n '2,51p' "$0" | sed 's/^# \{0,1\}//'
+		sed -n '2,53p' "$0" | sed 's/^# \{0,1\}//'
 		exit 0
 		;;
 	*) ROOT_ARG="$arg" ;;
@@ -329,28 +333,19 @@ T_EOF
 	case "$OQ_COUNT" in "" | *[!0-9]*) OQ_COUNT=0 ;; esac
 fi
 
-FRESH=""
+STALE=""
+stale_n=0
 if [ "$IS_GIT" -eq 1 ]; then
-	status=$(bash "$(dirname "$0")/tracker-status.sh" "$ROOT" 2>/dev/null) || status=unknown
-	case "$status" in
-	aligned|save-only) ;;
-    project-change) FRESH="Brain freshness: review project changes in tagged saves." ;;
-	unstamped)
-		git -C "$ROOT" rev-parse -q --verify HEAD >/dev/null 2>&1 &&
-			FRESH="Brain freshness: never synced (no last_synced_commit) - run /safe-code to populate and stamp it."
-		;;
-	invalid) FRESH="Brain freshness: last_synced_commit is not a commit hash or is repeated - possibly stale." ;;
-	unsafe) FRESH="Brain freshness: unsafe tracker path - verify the local file." ;;
-	non-ancestor) FRESH="Brain freshness: non-ancestor stamp or incomplete history - possibly stale." ;;
-	limit) FRESH="Brain freshness: over 200 commits since sync - review the project." ;;
-	review\ *) FRESH="Brain freshness: STALE - ${status#review } commit(s) without a recognized save trailer. Re-check the repo." ;;
-	*) FRESH="Brain freshness: sync stamp is not in this history or could not be verified - possibly stale." ;;
-	esac
-    workspace=$(bash "$(dirname "$0")/tracker-status.sh" "$ROOT" --workspace 2>/dev/null) || workspace="Working tree unknown."
-    if [ -n "$workspace" ]; then
-        FRESH="${FRESH:+$FRESH
-}$workspace"
-    fi
+	while IFS= read -r line; do
+		[ -n "$line" ] || continue
+		stale_n=$((stale_n + 1))
+		[ "$stale_n" -le 3 ] || continue
+		clip "Likely wrong: $line"
+		STALE="${STALE}
+${CLIPPED}"
+	done < <(bash "$(dirname "$0")/tracker-status.sh" "$ROOT" --stale 2>/dev/null)
+	[ "$stale_n" -le 3 ] || STALE="${STALE}
+  and $((stale_n - 3)) more (scripts/check.sh lists them)"
 fi
 
 BRIEF_TEXT="safe-code brief (auto, session start) - a pointer, not the source of truth"
@@ -375,8 +370,7 @@ Open questions: ${OQ_COUNT} (progress-tracker.md)"
   - ${CLIPPED}"
 	done
 fi
-[ -n "$FRESH" ] && BRIEF_TEXT="${BRIEF_TEXT}
-${FRESH}"
+BRIEF_TEXT="${BRIEF_TEXT}${STALE}"
 # plain text goes to whoever reads stdout, so it carries the user-facing line
 if [ "$unsaved" -eq 1 ]; then
 	if [ "$PLAIN" -eq 1 ]; then
@@ -389,8 +383,8 @@ ${UNSAVED_CTX}"
 fi
 BRIEF_TEXT="${BRIEF_TEXT}
 Full context: AGENTS.md (Read First list) and .safe-code/ACTIVE.md."
-# at most 8 lines by construction (header, project, next action, open questions
-# + top 2, freshness, unsaved, footer) — inside the 15-line contract
+# at most 12 lines by construction (header, project, next action, open questions
+# + top 2, wrong notes + 3, unsaved, footer), inside the 15-line contract
 
 if [ "$PLAIN" -eq 1 ]; then
 	printf '%s\n' "$BRIEF_TEXT"

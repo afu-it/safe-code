@@ -77,8 +77,8 @@ a `BACKLOG.md` item `security: <short title> (<severity>) — <path>` with no ex
 ## Part 3 — Full audit (Cloudflare `security-audit`, optional)
 
 For an explicit ask only — "security audit", "pen test", "find vulnerabilities", in any
-language. It is a multi-agent workflow that costs real time and tokens; `--audit` never starts
-it, it mentions it under `Worth asking next`.
+language. It is a multi-agent workflow that costs real time and tokens; no run starts it
+on its own; a run may mention it under `Worth asking next`.
 
 - **Installed** (the host lists a `security-audit` skill) -> hand over to it in its full audit
   mode, with the settings below.

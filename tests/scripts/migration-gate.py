@@ -38,6 +38,16 @@ class Gate(unittest.TestCase):
         (self.root/'db/migrations').rmdir()
         self.assertNotEqual(run(),0)
 
+    def test_drizzle_layout(self):
+        (self.d/'meta').mkdir()
+        (self.d/'meta/_journal.json').write_text('{}')
+        self.verify(True)
+
+    def test_nested_sql(self):
+        (self.d/'later').mkdir()
+        (self.d/'later/002_more.sql').write_text('CREATE TABLE b(id);')
+        self.verify(False)
+
     def test_bad_sql(self):
         for sql in ('INSERT INTO missing VALUES(1);', 'BEGIN; COMMIT;', 'ATTACH DATABASE "bad.db" AS other;',
                     'CREATE TABLE b(aid REFERENCES a(id)); INSERT INTO b VALUES(99);',

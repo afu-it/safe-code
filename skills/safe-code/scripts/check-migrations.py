@@ -38,7 +38,8 @@ def main():
     if directory.is_absolute() or '..' in directory.parts or directory.resolve() != Path.cwd()/directory:
         raise ValueError('unsafe directory')
     files = sorted(p for p in directory.iterdir() if p.suffix.lower() == '.sql')
-    if not files or any(p.is_dir() for p in directory.iterdir()):
+    # Drizzle keeps JSON snapshots in meta/. Only a folder that holds SQL would be skipped.
+    if not files or any(p.suffix.lower() == '.sql' for p in directory.glob('*/**/*')):
         raise ValueError('expected flat SQL directory')
     db = sqlite3.connect(':memory:', isolation_level=None, cached_statements=0)
     db.executescript('PRAGMA temp_store=MEMORY; PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON;')

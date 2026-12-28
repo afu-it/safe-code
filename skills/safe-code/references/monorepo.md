@@ -9,7 +9,7 @@
 The project root is the **nearest directory holding `.safe-code/`**, walking up from the
 current directory but never above the git toplevel; none -> the **git toplevel**; outside git
 -> the nearest safe-code marker (`AGENTS.md`, `.safe-code/`), else the current directory.
-`scripts/save-reminder.sh` (from the hook's `cwd`) and `scripts/check.sh` use the same rule,
+`scripts/save-reminder.sh` (from the hook's `cwd`), `scripts/check.sh` and `scripts/migrate.sh` use the same rule,
 so running from `packages/api/src/` finds the root brain. A package that already has its own
 `.safe-code/` is a separate project with its own brain — respected, never created by default.
 

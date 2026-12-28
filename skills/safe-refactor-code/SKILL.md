@@ -43,7 +43,7 @@ Session and continuity docs live in a single agent-agnostic folder at the repo r
 doc folder = <repo-root>/.safe-code/
 ```
 
-No agent detection is needed. Codex, Claude, Cursor, and Windsurf all share the same `.safe-code/` folder so continuity belongs to the repo, not the tool. Create `<repo-root>/.safe-code/` if it does not exist yet.
+No agent detection is needed. Codex, Claude, Cursor, and Windsurf all share the same `.safe-code/` folder so continuity belongs to the repo, not the tool. When the folder does not exist, do not create it: put the notes in your report instead.
 
 Doc file locations:
 
@@ -54,69 +54,25 @@ Doc file locations:
 | `CHANGELOG.md` | `.safe-code/CHANGELOG.md` |
 | `safe-refactor-code.md` | `.safe-code/safe-refactor-code.md` |
 
-## Step 0.5: Assess and Write AGENTS.md
+## Step 0.5: Read AGENTS.md
 
-This step is **mandatory**. Run it before reading or touching any code — except under `/safe-code`: when that run already reconciled `AGENTS.md` (Step 3d: created, populated, reconciled, or audited `unchanged`), that reconciliation satisfies this step; do not repeat it.
+Read `AGENTS.md` before touching code. Change it only when the refactor makes a line in it wrong or adds a trap the next agent would walk into, and change only that part. Preserve generated blocks (`<!-- BEGIN:xxx -->`).
 
-> **Canonical authoring rules:** When running under `safe-code`, the single source of truth for how to write `AGENTS.md` is the safe-code skill's `references/agents-md-authoring.md` (decision test, investigation order, what to extract/exclude, minimum quality bar). Follow it instead of improvising. The compact rules below are the standalone fallback when that reference is not available.
-
-> **Timing under safe-code:** when this skill runs under `/safe-code`, AGENTS.md *content* updates follow safe-code's Draft-Until-Save (draft in `.safe-code/SESSION.md`, apply on `/safe-code --save`; First-Run Population excepted). The mandatory-immediate write below applies when running standalone.
-
-### Detect if AGENTS.md is effectively empty
-
-Treat `AGENTS.md` as effectively empty if it contains **only**:
-- HTML comment blocks `<!-- BEGIN:xxx --> ... <!-- END:xxx -->`
-- Blank lines
-- Auto-generated rules injected by tooling
-
-Do not treat generated blocks as agent or human-written state. They are tooling artifacts, not project context.
-
-### Detect project freshness
-
-```
-if AGENTS.md is missing OR effectively empty
-    → fresh = true   (full project scan required)
-
-if AGENTS.md has existing agent-written or human-written state sections
-    → fresh = false  (update affected sections only)
-```
-
-### Write AGENTS.md — no skipping allowed
-
-Regardless of `fresh` value, always update `AGENTS.md` before touching any code. This is not optional — standalone. Under `/safe-code`, the AGENTS.md reconciliation that run already did satisfies it (see above).
-
-**If `fresh = true`**, scan the project and write a full orientation snapshot:
-
-- **Stack** — languages, frameworks, major dependencies with versions if available
-- **Folder structure** — key directories and what they own
-- **Key files** — entry points, config files, critical modules
-- **Conventions** — naming patterns, coding style, file organisation rules
-- **Gotchas** — anything non-obvious a future agent must know before editing
-
-Preserve any existing generated blocks (`<!-- BEGIN:xxx -->`). Append the orientation snapshot after them — do not replace or remove tooling-injected content.
-
-**If `fresh = false`**, update only the sections relevant to the upcoming refactor. Preserve all existing content outside those sections.
-
-> `AGENTS.md` is the primary handoff document for any future agent entering this repo in a new context. Never skip this step.
+Missing or empty -> do not write one as part of a refactor; say so, and point at `/safe-code`, which sets it up. Authoring rules: the safe-code skill's `references/agents-md-authoring.md`. Under `/safe-code`, updates follow Draft-Until-Save.
 
 ## Workflow
 
 ### 1. Read Continuity Files First
 
-After writing `AGENTS.md`, inspect these files when present:
+Inspect these files when present:
 
-- `AGENTS.md` at repo root (already written in Step 0.5)
 - `.safe-code/safe-refactor-code.md`
 - `.safe-code/MEMORY.md`
 - `.safe-code/CHANGELOG.md`
 
 If one is missing, create it only if the refactor work makes it useful.
 
-Fallback for missing `AGENTS.md`:
-
-- Prefer an existing equivalent file such as `CLAUDE.md`, `GEMINI.md`, or another repo handoff guide at root.
-- If an equivalent exists, treat it as the main continuity document for this run.
-- If no equivalent exists, create `AGENTS.md` only when the refactor changes architecture or handoff risk enough that future agents would benefit.
+A missing `AGENTS.md` with an equivalent at root (`CLAUDE.md`, `GEMINI.md`, another handoff guide): treat that file as the main continuity document for this run.
 
 ### 2. Plan With Graph Context When Available
 
@@ -151,7 +107,7 @@ Before syncing docs:
 
 ### 5. Sync Docs Before Finishing
 
-After real code changes, update the continuity files in `.safe-code/` (and `AGENTS.md` at repo root). When running under safe-code, draft these updates in `.safe-code/SESSION.md` instead and apply them on `/safe-code --save`:
+After real code changes, update the continuity files that exist in `.safe-code/`, and `AGENTS.md` per Step 0.5. When running under safe-code, draft these updates in `.safe-code/SESSION.md` instead and apply them on `/safe-code --save`:
 
 - `AGENTS.md` (repo root) — current state, key decisions, blockers, handoff notes
 - `safe-refactor-code.md` — repo-specific refactor constraints and recurring cleanup rules
